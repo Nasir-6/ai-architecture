@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Architecture Decision Heuristics</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Georgia, serif; background: #fafaf8; color: #1a1a1a; padding: 2.5rem 1.5rem 4rem; max-width: 860px; margin: 0 auto; line-height: 1.7; }
+
+  h1 { font-size: 1.8rem; font-weight: 700; margin-bottom: 0.3rem; }
+  .subtitle { font-family: sans-serif; font-size: 0.9rem; color: #666; margin-bottom: 0.5rem; }
+  .intro { font-size: 0.95rem; color: #444; margin-bottom: 2.5rem; border-bottom: 1px solid #ddd; padding-bottom: 1.5rem; }
+
+  h2 { font-family: sans-serif; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; color: #888; margin: 2.5rem 0 1rem; border-bottom: 1px solid #e8e4d9; padding-bottom: 0.4rem; }
+
+  /* Heuristic card */
+  .h-card { background: #fff; border: 1px solid #e0ddd5; border-radius: 8px; margin-bottom: 1.2rem; overflow: hidden; }
+  .h-card-header { display: flex; align-items: flex-start; gap: 1rem; padding: 1.1rem 1.2rem; }
+  .h-num { font-family: 'Courier New', monospace; font-size: 0.78rem; font-weight: 700; color: #bbb; flex-shrink: 0; padding-top: 0.2rem; min-width: 2rem; }
+  .h-body { flex: 1; }
+  .h-body .question { font-family: sans-serif; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #888; margin-bottom: 0.3rem; }
+  .h-rule { font-size: 1.05rem; font-weight: 700; color: #1a1a1a; margin-bottom: 0.5rem; line-height: 1.3; }
+  .h-body p { font-size: 0.9rem; color: #444; margin-bottom: 0.5rem; }
+  .h-body p:last-child { margin-bottom: 0; }
+
+  .threshold { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0.6rem 0; }
+  .threshold-box { font-family: sans-serif; font-size: 0.8rem; padding: 0.3rem 0.7rem; border-radius: 4px; }
+  .threshold-box.yes { background: #e8f5e9; color: #1b5e20; border: 1px solid #a5d6a7; }
+  .threshold-box.no { background: #ffebee; color: #b71c1c; border: 1px solid #ef9a9a; }
+  .threshold-box.maybe { background: #fff8e1; color: #e65100; border: 1px solid #ffcc02; }
+
+  code { font-family: 'Courier New', monospace; font-size: 0.88em; background: #ede9df; padding: 0.1em 0.35em; border-radius: 3px; }
+  pre { font-family: 'Courier New', monospace; font-size: 0.8rem; background: #1e1e2e; color: #cdd6f4; padding: 0.9rem; border-radius: 5px; overflow-x: auto; margin: 0.75rem 0; line-height: 1.5; }
+  pre code { background: none; padding: 0; border-radius: 0; font-size: 1em; }
+
+  .origin { font-family: sans-serif; font-size: 0.78rem; color: #aaa; margin-top: 0.5rem; font-style: italic; }
+
+  .divider { border: none; border-top: 1px dashed #e0ddd5; margin: 0.75rem 0; }
+
+  /* Index */
+  .index { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 2.5rem; }
+  .index-section { width: 100%; font-family: sans-serif; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.1em; color: #aaa; margin: 0.5rem 0 0.3rem; }
+  .index a { font-family: sans-serif; font-size: 0.8rem; background: #f0ede6; color: #444; padding: 0.25rem 0.6rem; border-radius: 3px; text-decoration: none; border: 1px solid #e0ddd5; }
+  .index a:hover { background: #e8e4d9; }
+
+  footer { margin-top: 3rem; font-size: 0.8rem; color: #aaa; font-family: sans-serif; border-top: 1px solid #eee; padding-top: 1rem; }
+
+  @media print {
+    body { background: white; max-width: 100%; }
+    .h-card { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<h1>Architecture Decision Heuristics</h1>
+<p class="subtitle">Rules for making structural decisions quickly and consistently</p>
+<p class="intro">Use this when you're reviewing code or deciding how to structure something and want a fast, principled answer. These are rules of thumb — not laws. When they conflict, the one that maximises locality wins.</p>
+
+<div class="index">
+  <span class="index-section">Folders</span>
+  <a href="#new-folder">When to create a new folder</a>
+  <a href="#flat-vs-nested">Flat vs nested</a>
+  <a href="#test-location">Where to put tests</a>
+  <a href="#fake-location">Where to put fakes</a>
+
+  <span class="index-section">Files</span>
+  <a href="#split-file">When to split a file</a>
+  <a href="#shared-file">When to use shared/</a>
+  <a href="#index-file">What goes in index.ts</a>
+
+  <span class="index-section">Modules</span>
+  <a href="#new-module">When to create a new module</a>
+  <a href="#split-function">When to split a function</a>
+  <a href="#depth-check">Am I deep enough?</a>
+
+  <span class="index-section">Interfaces</span>
+  <a href="#new-interface">When to extract an interface</a>
+  <a href="#param-count">Too many parameters?</a>
+  <a href="#optional-param">Should this param be optional?</a>
+</div>
+
+<h2>Folder decisions</h2>
+
+<div class="h-card" id="new-folder">
+  <div class="h-card-header">
+    <div class="h-num">F1</div>
+    <div class="h-body">
+      <div class="question">When should I create a new folder?</div>
+      <div class="h-rule">When you have 10+ files that would otherwise be siblings, AND a subset of them clearly changes together for a different reason than the rest.</div>
+      <p>A folder is only worth creating when the files inside it are conceptually distinct from their siblings and change together independently. Below 10 files, flat is almost always better — you avoid a navigation step with no benefit.</p>
+      <div class="threshold">
+        <span class="threshold-box yes">✓ 10+ files with a clear sub-concept</span>
+        <span class="threshold-box no">✗ 2–3 files of the same type (e.g. two clients)</span>
+        <span class="threshold-box no">✗ "It feels cleaner" without a locality reason</span>
+      </div>
+      <p class="origin">Applied: <code>ado/clients/</code> not worth creating for just <code>real-client.ts</code> + <code>fake-client.ts</code>. Would be worth it at 5+ client variants.</p>
+    </div>
+  </div>
+</div>
+
+<div class="h-card" id="flat-vs-nested">
+  <div class="h-card-header">
+    <div class="h-num">F2</div>
+    <div class="h-body">
+      <div class="question">Flat or nested?</div>
+      <div class="h-rule">Default to flat. Add nesting only when a sub-concept has grown large enough to hold in its own mind.</div>
+      <p>Every level of nesting adds a navigation step. Flat folders with clear names are faster to scan for both humans and AI agents. The threshold for nesting is when you can no longer name all the files in a folder in one breath (~10–12 files).</p>
+      <div class="threshold">
+        <span class="threshold-box yes">✓ &lt; 10 files → stay flat</span>
+        <span class="threshold-box maybe">~ 10–12 files → consider nesting if a sub-concept exists</span>
+        <span class="threshold-box no">✗ Nesting by file type (tests/, types/, utils/) → layer smell</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="h-card" id="test-location">
+  <div class="h-card-header">
+    <div class="h-num">F3</div>
+    <div class="h-body">
+      <div class="question">Where do tests live?</div>
+      <div class="h-rule">Next to the file they test. <code>api.test.ts</code> sits beside <code>api.ts</code> in the same folder.</div>
+      <p>Keeping tests adjacent maximises locality — when you open a file to change it, its tests are immediately visible. A separate <code>__tests__/</code> folder organises by file type (the layer smell applied at micro scale) and breaks that locality.</p>
+      <div class="threshold">
+        <span class="threshold-box yes">✓ <code>ado/api.test.ts</code></span>
+        <span class="threshold-box no">✗ <code>ado/__tests__/api.test.ts</code></span>
+        <span class="threshold-box no">✗ <code>tests/ado/api.test.ts</code> at root</span>
+      </div>
+      <p>Exception: if your test framework requires a specific location, follow the framework. Don't fight tooling for a principle.</p>
+    </div>
+  </div>
+</div>
+
+<div class="h-card" id="fake-location">
+  <div class="h-card-header">
+    <div class="h-num">F4</div>
+    <div class="h-body">
+      <div class="question">Where do fakes live?</div>
+      <div class="h-rule">Next to the interface they implement. <code>fake-client.ts</code> sits beside <code>client.ts</code>.</div>
+      <p>Proximity is documentation. When an AI agent opens <code>client.ts</code> and sees <code>fake-client.ts</code> immediately adjacent, it knows without being told how testing works in this codebase. It will reach for the fake instead of writing <code>jest.mock()</code>.</p>
+      <div class="threshold">
+        <span class="threshold-box yes">✓ <code>ado/fake-client.ts</code> next to <code>ado/client.ts</code></span>
+        <span class="threshold-box no">✗ <code>ado/__mocks__/client.ts</code></span>
+        <span class="threshold-box no">✗ <code>test-utils/fake-ado-client.ts</code> somewhere else</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<h2>File decisions</h2>
+
+<div class="h-card" id="split-file">
+  <div class="h-card-header">
+    <div class="h-num">F5</div>
+    <div class="h-body">
+      <div class="question">When should I split a file into two?</div>
+      <div class="h-rule">When a file contains two concepts that change for different reasons — not when it gets long.</div>
+      <p>Length alone is not a reason to split. A 400-line file with one clear concept is better than two 200-line files with an arbitrary split. Ask: if I change concept A, do I ever need to touch concept B? If no — split. If yes — keep together.</p>
+      <div class="threshold">
+        <span class="threshold-box yes">✓ Two concepts with independent change cycles</span>
+        <span class="threshold-box yes">✓ One concept is reused by other modules but the other isn't</span>
+        <span class="threshold-box no">✗ "This file is getting long"</span>
+        <span class="threshold-box no">✗ "It has more than N lines" — line count is not a metric</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="h-card" id="shared-file">
+  <div class="h-card-header">
+    <div class="h-num">F6</div>
+    <div class="h-body">
+      <div class="question">When does something belong in shared/?</div>
+      <div class="h-rule">Only when it is genuinely owned by no single domain module. Ask "which module owns this concept?" first — if there's an answer, put it there.</div>
+      <p>Most things that end up in <code>shared/</code> have a real owner — they just got displaced. Price formatting belongs in billing. User display names belong in auth. Date formatting belongs in whichever module uses it most. <code>shared/</code> should be tiny and shrinking, not a catch-all.</p>
+      <div class="threshold">
+        <span class="threshold-box yes">✓ Truly cross-cutting types used by 4+ unrelated modules</span>
+        <span class="threshold-box yes">✓ Framework-level utilities with no domain owner</span>
+        <span class="threshold-box no">✗ "I'm not sure where this belongs"</span>
+        <span class="threshold-box no">✗ Anything with a clear domain concept behind it</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="h-card" id="index-file">
+  <div class="h-card-header">
+    <div class="h-num">F7</div>
+    <div class="h-body">
+      <div class="question">What goes in index.ts?</div>
+      <div class="h-rule">Only the public contract — exported types and the factory/entry functions. Nothing else. index.ts is the seam, not the implementation.</div>
+      <p><code>index.ts</code> is the first thing an AI agent reads when entering a module. It should be able to understand the entire public interface from this file alone without scrolling into implementations. Keep it short. If it's getting long, your module's public interface is too wide.</p>
+      <pre><code>// good index.ts — tells you everything you need to know
+export type { ADOClient, CreatedTicket, WorkItem } from './types'
+export { createRealADOClient } from './real-client'
+export { queryOpenTickets, createWorkItem } from './api'
+
+// bad index.ts — re-exporting implementation details
+export * from './api'
+export * from './real-client'
+export * from './types'
+export * from './render'      // render is internal — why is it exported?
+export * from './diagnostics' // same</code></pre>
+    </div>
+  </div>
+</div>
+
+<h2>Module decisions</h2>
+
+<div class="h-card" id="new-module">
+  <div class="h-card-header">
+    <div class="h-num">M1</div>
+    <div class="h-body">
+      <div class="question">When should I create a new module?</div>
+      <div class="h-rule">When you can name a concept in two words, it has a clear owner, and it would change independently of its current neighbours.</div>
+      <p>The two-word name test is a fast filter. If you can't name it clearly — <code>VideoService</code>, <code>AuthModule</code>, <code>BillingEngine</code> — the concept hasn't crystallised yet. Don't create the module until it has a name.</p>
+      <div class="threshold">
+        <span class="threshold-box yes">✓ Clear two-word name</span>
+        <span class="threshold-box yes">✓ Changes independently from its neighbours</span>
+        <span class="threshold-box yes">✓ Has external dependencies worth seaming (DB, API, etc.)</span>
+        <span class="threshold-box no">✗ Can't name it clearly yet</span>
+        <span class="threshold-box no">✗ Would always change in lockstep with another module</span>
+      </div>
+      <p>Also: aim for 7–8 modules total at any level. If you're at 8 and want to add a 9th, ask whether two existing ones should merge first.</p>
+    </div>
+  </div>
+</div>
+
+<div class="h-card" id="split-function">
+  <div class="h-card-header">
+    <div class="h-num">M2</div>
+    <div class="h-body">
+      <div class="question">When should I split a function into two?</div>
+      <div class="h-rule">When a parameter exists only to switch behaviour — the function is secretly two functions. Split on the discriminant.</div>
+      <p>The clearest signal is a <code>kind</code>, <code>mode</code>, or <code>type</code> parameter that controls an <code>if/else</code> or <code>switch</code> at the top of the function body. Each branch should be its own function. Parameters used in only one branch are collateral damage from not splitting.</p>
+      <div class="threshold">
+        <span class="threshold-box yes">✓ A parameter only used in half the code paths</span>
+        <span class="threshold-box yes">✓ A discriminant that drives the first branch in the function</span>
+        <span class="threshold-box no">✗ The function is long — length alone isn't a reason</span>
+        <span class="threshold-box no">✗ The two branches share significant setup code — consider extracting the shared part instead</span>
+      </div>
+      <p class="origin">Applied: <code>addWorkItemComment(... kind: "duplicate" | "related")</code> → <code>addDuplicateComment()</code> + <code>addRelatedComment()</code></p>
+    </div>
+  </div>
+</div>
+
+<div class="h-card" id="depth-check">
+  <div class="h-card-header">
+    <div class="h-num">M3</div>
+    <div class="h-body">
+      <div class="question">Is my module deep enough?</div>
+      <div class="h-rule">Ask: how much does a caller have to do around each call to my module? If the answer is "a lot" — the module is shallow and the caller is doing your job.</div>
+      <p>Look at your call sites. If callers are orchestrating multiple steps, checking intermediate values, and passing results between calls — that orchestration belongs inside the module. A deep module's callers do almost nothing except call it.</p>
+      <pre><code>// caller doing too much — module is shallow
+const token = await auth.getToken(config.clientId, config.secret)
+const headers = buildHeaders(token)
+const res = await fetch(url, { headers })
+const data = parseResponse(res)
+
+// caller doing almost nothing — module is deep
+const data = await apiClient.get(url)</code></pre>
+      <p>Also check: can a caller trust the return type without reading the implementation? If they need to read your implementation to use your module safely, it's not deep enough.</p>
+    </div>
+  </div>
+</div>
+
+<h2>Interface decisions</h2>
+
+<div class="h-card" id="new-interface">
+  <div class="h-card-header">
+    <div class="h-num">I1</div>
+    <div class="h-body">
+      <div class="question">When should I extract a TypeScript interface?</div>
+      <div class="h-rule">Whenever your code calls external state (DB, HTTP, file system, clock) directly inside business logic — extract an interface for that dependency.</div>
+      <p>The interface is the seam. Without it, the code is untestable without the real external system. With it, you can inject a fake and run tests in milliseconds. This is the single highest-leverage thing you can do to make a module AI-friendly.</p>
+      <div class="threshold">
+        <span class="threshold-box yes">✓ Any <code>fetch(</code> call in business logic</span>
+        <span class="threshold-box yes">✓ Any <code>new DatabaseClient(</code> inside a service</span>
+        <span class="threshold-box yes">✓ Any <code>Date.now()</code> or <code>new Date()</code> — clocks are dependencies too</span>
+        <span class="threshold-box no">✗ Pure functions with no external dependencies — no seam needed</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="h-card" id="param-count">
+  <div class="h-card-header">
+    <div class="h-num">I2</div>
+    <div class="h-body">
+      <div class="question">Do I have too many parameters?</div>
+      <div class="h-rule">More than 4 parameters is a signal. More than 5 is a smell. Ask: does a discriminant exist? Should some params be grouped into an options object?</div>
+      <p>Wide interfaces force callers to know too much. Each parameter is something the caller must understand, supply correctly, and maintain. Group related parameters into typed objects to reduce surface area and make call sites readable.</p>
+      <div class="threshold">
+        <span class="threshold-box yes">✓ 1–3 params — clean</span>
+        <span class="threshold-box maybe">~ 4 params — acceptable, watch it</span>
+        <span class="threshold-box no">✗ 5+ params — look for a discriminant or options grouping</span>
+        <span class="threshold-box no">✗ Multiple optional params at the end — strong grouping signal</span>
+      </div>
+      <pre><code>// 7 params — too wide
+addWorkItemComment(ticketId, draft, attachmentUrl, recordingUrl, destination, kind, newTicket?)
+
+// fix A: split on the discriminant
+addDuplicateComment(ticketId, draft, media, destination)
+addRelatedComment(ticketId, draft, destination, newTicket)
+
+// fix B: options object if params are genuinely related
+addComment(ticketId, { draft, destination, media?, newTicket? })</code></pre>
+    </div>
+  </div>
+</div>
+
+<div class="h-card" id="optional-param">
+  <div class="h-card-header">
+    <div class="h-num">I3</div>
+    <div class="h-body">
+      <div class="question">Should this parameter be optional?</div>
+      <div class="h-rule">Only if the function genuinely works differently (not just "less") when it's absent. If absent means "throw an error" — make it required.</div>
+      <p>Optional parameters that immediately throw are lying to the caller. The type contract says "you can omit this" but the runtime says "you cannot." This erodes trust in the type system and causes the kind of confusion that makes AI agents second-guess interfaces.</p>
+      <div class="threshold">
+        <span class="threshold-box yes">✓ Optional: function has a genuine default behaviour without it</span>
+        <span class="threshold-box yes">✓ Optional: enrichment data that's used when present, ignored when not</span>
+        <span class="threshold-box no">✗ Not optional: first thing the function does is check and throw</span>
+        <span class="threshold-box no">✗ Not optional: it was made optional to silence a type error at the call site</span>
+      </div>
+      <p class="origin">Applied: <code>createWorkItem(draft, destination?: ADODestination)</code> — throws immediately if absent → make required.</p>
+    </div>
+  </div>
+</div>
+
+<footer>
+  Cross-reference: <a href="smell-library.html">Smell Library</a> · <a href="glossary.html">Glossary</a> · <a href="../lessons/0002-deep-vs-shallow.html">Lesson 2</a> · <a href="../lessons/0003-seams-and-adapters.html">Lesson 3</a> · <a href="../lessons/0004-finding-module-boundaries.html">Lesson 4</a><br>
+  Source: <em>A Philosophy of Software Design</em> (Ousterhout) · real decisions made reviewing <code>ado/api.ts</code>
+</footer>
+
+</body>
+</html>

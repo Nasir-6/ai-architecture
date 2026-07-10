@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 5 — Building the Test Harness</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Georgia, serif; background: #fafaf8; color: #1a1a1a; max-width: 720px; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; line-height: 1.7; }
+  header { margin-bottom: 2.5rem; }
+  .lesson-num { font-family: sans-serif; font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: #888; }
+  h1 { font-size: 1.9rem; font-weight: 700; margin-top: 0.3rem; line-height: 1.2; }
+  .tagline { font-size: 1.05rem; color: #555; margin-top: 0.5rem; font-style: italic; }
+  h2 { font-size: 1.1rem; font-weight: 700; margin: 2rem 0 0.75rem; font-family: sans-serif; text-transform: uppercase; letter-spacing: 0.06em; color: #444; }
+  p { margin-bottom: 1rem; }
+  blockquote { border-left: 3px solid #bbb; padding-left: 1rem; margin: 1.2rem 0; color: #444; font-style: italic; }
+  blockquote cite { font-style: normal; font-size: 0.82rem; display: block; margin-top: 0.3rem; color: #888; }
+  code { font-family: 'Courier New', monospace; font-size: 0.88em; background: #ede9df; padding: 0.1em 0.35em; border-radius: 3px; }
+  pre code { background: none; padding: 0; border-radius: 0; font-size: 1em; }
+  pre { font-family: 'Courier New', monospace; font-size: 0.84rem; background: #1e1e2e; color: #cdd6f4; padding: 1.2rem; border-radius: 6px; overflow-x: auto; margin: 1rem 0 1.5rem; line-height: 1.55; }
+  .callout { background: #f0ede6; border-left: 4px solid #888; padding: 1rem 1.2rem; border-radius: 0 6px 6px 0; margin: 1.5rem 0; }
+  .callout.key { border-color: #2196f3; background: #e3f2fd; }
+  .callout.warn { border-color: #e53935; background: #ffebee; }
+  .callout.good { border-color: #43a047; background: #e8f5e9; }
+
+  .step { counter-increment: steps; display: flex; gap: 1rem; margin-bottom: 1.2rem; }
+  .step-num { font-family: sans-serif; font-size: 1rem; font-weight: 700; color: #89b4fa; flex-shrink: 0; min-width: 1.8rem; background: #1e1e2e; width: 1.8rem; height: 1.8rem; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-top: 0.15rem; }
+  .step-body h4 { font-family: sans-serif; font-size: 0.9rem; font-weight: 700; margin-bottom: 0.3rem; }
+  .step-body p { font-size: 0.9rem; margin: 0; color: #333; }
+
+  /* Checklist */
+  .checklist { background: #1e1e2e; color: #cdd6f4; border-radius: 8px; padding: 1.5rem; margin: 1.5rem 0; }
+  .checklist h3 { font-family: sans-serif; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.1em; color: #89b4fa; margin-bottom: 1rem; }
+  .check-item { display: flex; align-items: flex-start; gap: 0.75rem; margin-bottom: 0.6rem; cursor: pointer; }
+  .check-item input[type=checkbox] { margin-top: 0.25rem; flex-shrink: 0; accent-color: #a6e3a1; width: 1rem; height: 1rem; }
+  .check-item label { font-size: 0.9rem; color: #bac2de; cursor: pointer; line-height: 1.4; }
+  .check-item input:checked + label { color: #6c7086; text-decoration: line-through; }
+  .check-progress { font-family: sans-serif; font-size: 0.82rem; color: #6c7086; margin-top: 0.75rem; }
+
+  /* Quiz */
+  .quiz code { background: #313244; color: #cdd6f4; border-radius: 3px; }
+  .quiz { background: #1e1e2e; color: #cdd6f4; border-radius: 8px; padding: 1.5rem; margin: 2rem 0; }
+  .quiz h3 { font-family: sans-serif; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.1em; color: #89b4fa; margin-bottom: 1rem; }
+  .question { margin-bottom: 1.5rem; }
+  .question p { font-size: 0.95rem; margin-bottom: 0.75rem; color: #cdd6f4; }
+  .question pre { font-size: 0.8rem; padding: 0.8rem; background: #181825; border-radius: 4px; margin-bottom: 0.75rem; }
+  .options label { display: block; position: relative; padding-left: 1.6rem; margin-bottom: 0.6rem; cursor: pointer; font-size: 0.9rem; color: #bac2de; line-height: 1.6; }
+  .options input[type=radio] { position: absolute; left: 0; top: 0.35rem; accent-color: #89b4fa; }
+  .feedback { display: none; margin-top: 0.6rem; padding: 0.5rem 0.75rem; border-radius: 4px; font-size: 0.88rem; font-family: sans-serif; }
+  .feedback.correct { background: #1e3a2f; color: #a6e3a1; display: block; }
+  .feedback.wrong { background: #3a1e1e; color: #f38ba8; display: block; }
+  .quiz-btn { background: #89b4fa; color: #1e1e2e; border: none; padding: 0.6rem 1.4rem; border-radius: 4px; font-family: sans-serif; font-weight: 600; font-size: 0.9rem; cursor: pointer; margin-top: 0.5rem; }
+  .quiz-btn:hover { background: #b4c9fa; }
+
+  nav { margin-top: 3rem; border-top: 1px solid #ddd; padding-top: 1.5rem; display: flex; justify-content: space-between; font-family: sans-serif; font-size: 0.85rem; }
+  nav a { color: #2196f3; text-decoration: none; }
+  nav a:hover { text-decoration: underline; }
+  .source-rec { background: #fff9e6; border: 1px solid #f9d94d; border-radius: 6px; padding: 1rem 1.2rem; margin: 2rem 0; font-family: sans-serif; font-size: 0.88rem; }
+  .source-rec strong { display: block; margin-bottom: 0.3rem; }
+  .ask-teacher { background: #e8f5e9; border: 1px solid #a5d6a7; border-radius: 6px; padding: 0.9rem 1.2rem; margin: 2.5rem 0 1rem; font-family: sans-serif; font-size: 0.88rem; }
+  .exercise { background: #f3e5f5; border: 1px solid #ce93d8; border-radius: 6px; padding: 1.2rem; margin: 2rem 0; }
+  .exercise h3 { font-family: sans-serif; font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #6a1b9a; margin-bottom: 0.75rem; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1rem 0 1.5rem; }
+  .col-box { border-radius: 6px; padding: 1rem; }
+  .col-box h4 { font-family: sans-serif; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.5rem; }
+  .col-box.bad { background: #ffebee; border: 1px solid #ef9a9a; }
+  .col-box.bad h4 { color: #c62828; }
+  .col-box.good { background: #e8f5e9; border: 1px solid #a5d6a7; }
+  .col-box.good h4 { color: #2e7d32; }
+  .col-box pre { font-size: 0.78rem; padding: 0.75rem; background: #1e1e2e; border-radius: 4px; margin: 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="lesson-num">Lesson 5 of 5</p>
+  <h1>Building the Test Harness</h1>
+  <p class="tagline">How to give AI (and yourself) a fast feedback loop on existing code</p>
+</header>
+
+<h2>Why this matters more than writing new tests</h2>
+
+<p>Writing tests for new code is straightforward. The hard problem — and the one that matters most for AI-assisted development — is getting a feedback loop around <em>existing</em> code that has none.</p>
+
+<blockquote>
+  "The better your tests are, the better the output from the agent is going to be."
+  <cite>— Matt Pocock</cite>
+</blockquote>
+
+<p>Without tests, an AI agent making changes has no signal that it broke something. It ships confidently. You find out in production. The feedback loop is hours or days long instead of seconds. This is the single biggest thing you can fix to improve AI output quality.</p>
+
+<div class="callout warn">
+  <strong>Never refactor without a harness first.</strong> "You need a harness around the code base to make sure that your changes don't mess anything up." — Matt Pocock. This applies to you and to any AI agent you delegate to.
+</div>
+
+<h2>Two types of tests that matter here</h2>
+
+<p>For this purpose, you need two things — not a full test suite, just a safety net:</p>
+
+<div class="two-col">
+  <div class="col-box bad">
+    <h4>Not the goal right now</h4>
+    <pre><code>// Unit tests for tiny
+// isolated functions.
+// Good eventually, but
+// won't catch integration
+// breakage.</code></pre>
+  </div>
+  <div class="col-box good">
+    <h4>The goal</h4>
+    <pre><code>// Characterisation tests:
+// "does this still behave
+// exactly as it did before
+// I changed anything?"
+// Integration tests:
+// "does the module work
+// end-to-end with a fake
+// adapter?"</code></pre>
+  </div>
+</div>
+
+<p><strong>Characterisation tests</strong> lock down what code currently does — right or wrong. They're not asserting that the behaviour is correct; they're asserting that it hasn't changed. They're your safety net during refactoring.</p>
+
+<p><strong>Integration tests against a seam</strong> use an in-memory adapter (from <a href="0003-seams-and-adapters.html">Lesson 3</a>) to test a module end-to-end in milliseconds, without a real database or API.</p>
+
+<h2>The five-step harness process</h2>
+
+<div class="step">
+  <div class="step-num">1</div>
+  <div class="step-body">
+    <h4>Pick one module that has no tests and that AI is currently touching</h4>
+    <p>Start with the riskiest, most-changed module. Don't try to test everything at once — one module with a solid harness is worth more than scattered tests everywhere.</p>
+  </div>
+</div>
+
+<div class="step">
+  <div class="step-num">2</div>
+  <div class="step-body">
+    <h4>Write characterisation tests — what does it do right now?</h4>
+    <p>Call the module's public interface with realistic inputs. Assert on whatever it returns or does. Don't judge if it's correct — just capture it. These tests will break if your changes accidentally change behaviour.</p>
+  </div>
+</div>
+
+<div class="step">
+  <div class="step-num">3</div>
+  <div class="step-body">
+    <h4>Extract the seam — define the interface for external dependencies</h4>
+    <p>Find every call to a database, API, file system, or clock. Extract a TypeScript interface for each one. (See <a href="0003-seams-and-adapters.html">Lesson 3</a>.) Don't change behaviour — just make the dependency explicit.</p>
+  </div>
+</div>
+
+<div class="step">
+  <div class="step-num">4</div>
+  <div class="step-body">
+    <h4>Write an in-memory adapter for each seam</h4>
+    <p>Implement the interface using a <code>Map</code> or simple array in memory. No database, no network. Should take 15–30 minutes per adapter for most modules.</p>
+  </div>
+</div>
+
+<div class="step">
+  <div class="step-num">5</div>
+  <div class="step-body">
+    <h4>Rewrite the characterisation tests using the in-memory adapter</h4>
+    <p>They should now run in milliseconds. Add a few explicit "happy path + error path" tests. Now you have a harness: AI can run tests after every change and know immediately if something broke.</p>
+  </div>
+</div>
+
+<h2>Concrete example: before and after</h2>
+
+<p>Say you have this service — no tests, calls the DB directly:</p>
+
+<pre><code>// video-service.ts — no seam, no tests possible without a real DB
+export async function publishVideo(id: string) {
+  const video = await prisma.video.findUnique({ where: { id } })
+  if (!video) throw new Error('Not found')
+  if (video.published) throw new Error('Already published')
+  await prisma.video.update({ where: { id }, data: { published: true } })
+  await sendgrid.send({ to: video.ownerEmail, subject: 'Your video is live!' })
+}</code></pre>
+
+<p>After applying the five steps:</p>
+
+<pre><code>// Step 3: extract the seams
+interface VideoRepo {
+  findById(id: string): Promise&lt;Video | null&gt;
+  update(id: string, data: Partial&lt;Video&gt;): Promise&lt;void&gt;
+}
+interface Mailer {
+  send(opts: { to: string; subject: string }): Promise&lt;void&gt;
+}
+
+// The service now accepts its dependencies — testable
+export function createVideoService(repo: VideoRepo, mailer: Mailer) {
+  return {
+    async publishVideo(id: string) {
+      const video = await repo.findById(id)
+      if (!video) throw new Error('Not found')
+      if (video.published) throw new Error('Already published')
+      await repo.update(id, { published: true })
+      await mailer.send({ to: video.ownerEmail, subject: 'Your video is live!' })
+    }
+  }
+}
+
+// Step 4: in-memory adapters (15 min to write)
+class FakeVideoRepo implements VideoRepo {
+  private store = new Map&lt;string, Video&gt;()
+  seed(v: Video) { this.store.set(v.id, v) }
+  async findById(id: string) { return this.store.get(id) ?? null }
+  async update(id: string, data: Partial&lt;Video&gt;) {
+    const v = this.store.get(id)
+    if (v) this.store.set(id, { ...v, ...data })
+  }
+}
+
+class FakeMailer implements Mailer {
+  sent: Array&lt;{ to: string; subject: string }&gt; = []
+  async send(opts: { to: string; subject: string }) { this.sent.push(opts) }
+}
+
+// Step 5: fast tests — run in &lt;50ms, no DB, no network
+test('publishes an unpublished video and sends email', async () => {
+  const repo = new FakeVideoRepo()
+  const mailer = new FakeMailer()
+  repo.seed({ id: '1', published: false, ownerEmail: 'user@example.com' })
+
+  const svc = createVideoService(repo, mailer)
+  await svc.publishVideo('1')
+
+  const updated = await repo.findById('1')
+  expect(updated?.published).toBe(true)
+  expect(mailer.sent).toHaveLength(1)
+  expect(mailer.sent[0].to).toBe('user@example.com')
+})
+
+test('throws if video not found', async () => {
+  const svc = createVideoService(new FakeVideoRepo(), new FakeMailer())
+  await expect(svc.publishVideo('missing')).rejects.toThrow('Not found')
+})</code></pre>
+
+<div class="callout key">
+  <strong>What this unlocks for AI:</strong> Now when you tell Claude "add a check that rejects publishing if the video has no title", it can run the tests after each change and know within seconds whether the behaviour is correct. The feedback loop is tight enough to be useful.
+</div>
+
+<h2>A note on characterisation tests for untouchable code</h2>
+
+<p>Sometimes you have legacy code you can't restructure yet — too risky, too large. In that case, write characterisation tests <em>against the current behaviour</em> before touching anything:</p>
+
+<pre><code>// Lock down what this does RIGHT NOW — before any refactoring
+test('getVideoStatus returns "Live" for published videos', async () => {
+  // Use the real function, even if it calls the DB
+  // Use a test database seeded with known data
+  const result = await getVideoStatus('published-video-id')
+  expect(result).toBe('Live')  // just record what it currently returns
+})
+</code></pre>
+
+<p>These tests are your insurance policy. Once they pass, you can refactor with confidence — if any test breaks, you know exactly what behaviour changed.</p>
+
+<div class="checklist">
+  <h3>Your harness checklist — tick as you go</h3>
+  <div class="check-item"><input type="checkbox" id="c1"><label for="c1">Picked one high-risk, untested module that AI is actively working in</label></div>
+  <div class="check-item"><input type="checkbox" id="c2"><label for="c2">Written 3–5 characterisation tests capturing current behaviour</label></div>
+  <div class="check-item"><input type="checkbox" id="c3"><label for="c3">Identified every external dependency (DB, API, clock, file system) the module calls</label></div>
+  <div class="check-item"><input type="checkbox" id="c4"><label for="c4">Extracted a TypeScript interface for each dependency</label></div>
+  <div class="check-item"><input type="checkbox" id="c5"><label for="c5">Written an in-memory adapter for each interface</label></div>
+  <div class="check-item"><input type="checkbox" id="c6"><label for="c6">Rewritten tests to use in-memory adapters — running in &lt;100ms</label></div>
+  <div class="check-item"><input type="checkbox" id="c7"><label for="c7">Confirmed AI can run the test suite and get a pass/fail signal</label></div>
+  <p class="check-progress" id="check-progress">0 / 7 complete</p>
+</div>
+
+<div class="exercise">
+  <h3>Applied exercise — do this now</h3>
+  <p style="margin-bottom:0.75rem;">Pick one real module from your codebase that has no tests and that you're working on with AI. Then:</p>
+  <ol style="margin-left:1.2rem;line-height:2;margin-bottom:0.75rem;">
+    <li>Paste its current implementation here</li>
+    <li>Ask: "What are the external dependencies in this code? Help me extract interfaces for each one and sketch an in-memory adapter."</li>
+  </ol>
+  <p>Your teacher will walk you through the full harness for that specific module — the interfaces, the adapter, and the first 3 tests. This is the fastest way to get from zero to a working feedback loop on real code.</p>
+</div>
+
+<div class="source-rec">
+  <strong>Primary source</strong>
+  <em>Working Effectively with Legacy Code</em> by Michael Feathers — the definitive book on the characterisation testing approach and getting untested code under control. Chapter 13: "I Need to Make a Change but I Don't Know What Tests to Write" is exactly what this lesson is about. The seam concept also originates here.
+</div>
+
+<!-- Quiz -->
+<div class="quiz">
+  <h3>Check your understanding</h3>
+
+  <div class="question">
+    <p>1. What is a characterisation test?</p>
+    <div class="options">
+      <label><input type="radio" name="q1" value="a"> A test that verifies the code does what it's supposed to do according to the spec</label>
+      <label><input type="radio" name="q1" value="b"> A test that records what the code actually does right now, to catch unintended changes during refactoring</label>
+      <label><input type="radio" name="q1" value="c"> A test that checks the character encoding of string outputs</label>
+      <label><input type="radio" name="q1" value="d"> A test written by a product manager to describe expected behaviour</label>
+    </div>
+    <div class="feedback" id="q1-correct">Correct. Characterisation tests record current behaviour — right or wrong. They're not about correctness; they're about change detection. Once they pass, any refactoring that accidentally changes behaviour will make them fail — giving you an immediate signal.</div>
+    <div class="feedback" id="q1-wrong">Characterisation tests don't test against a spec — they test against what the code currently does. They're used before refactoring legacy code to create a safety net. If the code has a bug, the characterisation test captures the buggy behaviour. You fix the bug separately, then update the test.</div>
+  </div>
+
+  <div class="question">
+    <p>2. Why are in-memory adapters better than mocking libraries (like Jest's <code>jest.mock()</code>) for this purpose?</p>
+    <div class="options">
+      <label><input type="radio" name="q2" value="a"> In-memory adapters are faster to write</label>
+      <label><input type="radio" name="q2" value="b"> In-memory adapters implement the real interface and can be reused across many tests without re-defining mocks; they don't break when implementation details change</label>
+      <label><input type="radio" name="q2" value="c"> Jest mocks don't work with TypeScript</label>
+      <label><input type="radio" name="q2" value="d"> In-memory adapters are required by TypeScript's type system</label>
+    </div>
+    <div class="feedback" id="q2-correct">Correct. Jest mocks are brittle — they're coupled to specific function calls inside the implementation, so they break when you refactor. In-memory adapters implement the full interface and work at the seam boundary. Refactor the implementation all you want; the adapter and tests stay stable. They're also reusable across the whole test suite.</div>
+    <div class="feedback" id="q2-wrong">The key advantage is stability and reuse. Jest mocks spy on implementation internals — change the internals and the mock breaks. An in-memory adapter only depends on the interface (the seam), not on how the real implementation works. It also has real stateful behaviour a mock can't easily replicate.</div>
+  </div>
+
+  <div class="question">
+    <p>3. An AI agent keeps making changes that break other parts of the codebase without realising it. What's the root cause?</p>
+    <div class="options">
+      <label><input type="radio" name="q3" value="a"> The AI model is too weak — use a more capable one</label>
+      <label><input type="radio" name="q3" value="b"> The prompts aren't detailed enough</label>
+      <label><input type="radio" name="q3" value="c"> There's no fast feedback loop — the agent has no way to detect that its changes break something</label>
+      <label><input type="radio" name="q3" value="d"> The agent needs a CLAUDE.md file explaining the architecture</label>
+    </div>
+    <div class="feedback" id="q3-correct">Correct. Without a test harness, the agent ships changes and gets no signal that anything broke. A CLAUDE.md helps with orientation, but it can't catch runtime breakage. Tests running in &lt;100ms after each change give the agent the feedback loop it needs to self-correct before finishing the task.</div>
+    <div class="feedback" id="q3-wrong">Model capability and prompt quality help at the margins, but the core issue is feedback. An agent with no tests is flying blind — it can't distinguish a change that works from one that silently breaks three other things. The test harness is what gives it (and you) that signal.</div>
+  </div>
+
+  <button class="quiz-btn" onclick="checkQuiz()">Check answers</button>
+</div>
+
+<div class="ask-teacher">
+  <strong>Ready to apply this?</strong> Paste a real module — any size — and ask: "Help me build a test harness for this." Your teacher will generate the interface, the in-memory adapter, and the first set of tests for your actual code.
+</div>
+
+<nav>
+  <a href="0004-finding-module-boundaries.html">← Lesson 4: Finding Module Boundaries</a>
+  <span style="color:#aaa;">Course complete — apply it →</span>
+</nav>
+
+<script>
+function checkQuiz() {
+  const answers = { q1: 'b', q2: 'b', q3: 'c' };
+  Object.entries(answers).forEach(([q, correct]) => {
+    const selected = document.querySelector(`input[name="${q}"]:checked`);
+    if (!selected) return;
+    const correctEl = document.getElementById(`${q}-correct`);
+    const wrongEl = document.getElementById(`${q}-wrong`);
+    if (!correctEl || !wrongEl) return;
+    if (selected.value === correct) {
+      correctEl.className = 'feedback correct';
+      wrongEl.className = 'feedback';
+    } else {
+      correctEl.className = 'feedback';
+      wrongEl.className = 'feedback wrong';
+    }
+  });
+}
+
+// Checklist progress
+document.querySelectorAll('.check-item input').forEach(cb => {
+  cb.addEventListener('change', updateProgress);
+});
+
+function updateProgress() {
+  const boxes = document.querySelectorAll('.check-item input');
+  const done = [...boxes].filter(b => b.checked).length;
+  document.getElementById('check-progress').textContent = `${done} / ${boxes.length} complete`;
+}
+</script>
+
+</body>
+</html>

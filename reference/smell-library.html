@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interface & Module Smell Library</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Georgia, serif; background: #fafaf8; color: #1a1a1a; padding: 2.5rem 1.5rem 4rem; max-width: 900px; margin: 0 auto; line-height: 1.7; }
+
+  h1 { font-size: 1.8rem; font-weight: 700; margin-bottom: 0.3rem; }
+  .subtitle { font-family: sans-serif; font-size: 0.9rem; color: #666; margin-bottom: 0.5rem; }
+  .intro { font-size: 0.95rem; color: #444; margin-bottom: 2.5rem; border-bottom: 1px solid #ddd; padding-bottom: 1.5rem; }
+
+  /* Category headers */
+  h2 { font-family: sans-serif; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; color: #888; margin: 2.5rem 0 1rem; border-bottom: 1px solid #e8e4d9; padding-bottom: 0.4rem; }
+
+  /* Smell card */
+  .smell { background: #fff; border: 1px solid #e0ddd5; border-radius: 8px; margin-bottom: 1.2rem; overflow: hidden; }
+  .smell-header { display: flex; align-items: flex-start; gap: 1rem; padding: 1rem 1.2rem 0.75rem; cursor: pointer; user-select: none; }
+  .smell-header:hover { background: #faf8f4; }
+  .badge { font-family: 'Courier New', monospace; font-size: 0.72rem; font-weight: 700; padding: 0.2rem 0.5rem; border-radius: 3px; flex-shrink: 0; margin-top: 0.15rem; white-space: nowrap; }
+  .badge.interface { background: #fce4ec; color: #880e4f; }
+  .badge.structure { background: #e8eaf6; color: #283593; }
+  .badge.testing { background: #e8f5e9; color: #1b5e20; }
+  .badge.type { background: #fff3e0; color: #e65100; }
+  .smell-title { font-weight: 700; font-size: 1rem; flex: 1; }
+  .smell-title span { font-family: 'Courier New', monospace; font-size: 0.88em; font-weight: 400; color: #666; display: block; margin-top: 0.1rem; }
+  .chevron { color: #bbb; font-size: 0.8rem; margin-top: 0.3rem; transition: transform 0.2s; flex-shrink: 0; }
+  .smell.open .chevron { transform: rotate(90deg); }
+
+  .smell-body { display: none; padding: 0 1.2rem 1.2rem; border-top: 1px solid #f0ede6; }
+  .smell.open .smell-body { display: block; }
+
+  .smell-body p { font-size: 0.92rem; color: #333; margin: 0.75rem 0 0.5rem; }
+  .smell-body strong { color: #1a1a1a; }
+
+  .code-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin: 0.75rem 0; }
+  .code-box h4 { font-family: sans-serif; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.4rem; }
+  .code-box.bad h4 { color: #c62828; }
+  .code-box.good h4 { color: #2e7d32; }
+  pre { font-family: 'Courier New', monospace; font-size: 0.8rem; background: #1e1e2e; color: #cdd6f4; padding: 0.9rem; border-radius: 5px; overflow-x: auto; line-height: 1.5; }
+  pre code { background: none; padding: 0; border-radius: 0; font-size: 1em; }
+  code { font-family: 'Courier New', monospace; font-size: 0.88em; background: #ede9df; padding: 0.1em 0.35em; border-radius: 3px; }
+
+  .signal { background: #fff8e1; border-left: 3px solid #f9a825; padding: 0.5rem 0.75rem; border-radius: 0 4px 4px 0; font-size: 0.85rem; margin: 0.75rem 0 0; font-family: sans-serif; }
+  .signal strong { color: #e65100; }
+
+  .origin { font-family: sans-serif; font-size: 0.78rem; color: #999; margin-top: 0.75rem; font-style: italic; }
+
+  /* Index */
+  .index { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 2rem; }
+  .index a { font-family: sans-serif; font-size: 0.8rem; background: #f0ede6; color: #444; padding: 0.25rem 0.6rem; border-radius: 3px; text-decoration: none; border: 1px solid #e0ddd5; }
+  .index a:hover { background: #e8e4d9; }
+
+  footer { margin-top: 3rem; font-size: 0.8rem; color: #aaa; font-family: sans-serif; border-top: 1px solid #eee; padding-top: 1rem; }
+
+  @media print {
+    body { background: white; max-width: 100%; }
+    .smell { break-inside: avoid; }
+    .smell-body { display: block !important; }
+    .chevron { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<h1>Interface &amp; Module Smell Library</h1>
+<p class="subtitle">A field guide to code smells that hurt AI-assisted development</p>
+<p class="intro">Every smell here makes your codebase harder for an AI agent to navigate, modify safely, or test. Each entry shows what the smell looks like, why it matters, and what to do instead. Discovered through real code review.</p>
+
+<div class="index">
+  <a href="#discriminant">Discriminant parameter</a>
+  <a href="#lying-optional">Lying optional</a>
+  <a href="#void-return">Void hiding data</a>
+  <a href="#wide-interface">Wide interface</a>
+  <a href="#unseamed-dep">Unseamed dependency</a>
+  <a href="#jest-mock-reflex">Jest mock reflex</a>
+  <a href="#utils-dumping">Utils dumping ground</a>
+  <a href="#layer-folders">Layer-based folders</a>
+  <a href="#parallel-impl">Parallel implementation</a>
+  <a href="#wrapper-module">Pointless wrapper</a>
+  <a href="#optional-throws">Optional that throws</a>
+  <a href="#boolean-flag">Boolean flag parameter</a>
+  <a href="#vertical-slice" style="background:#e8f5e9;border-color:#a5d6a7;color:#1b5e20;">✓ Vertical slice (the fix)</a>
+</div>
+
+<h2>Interface smells</h2>
+
+<!-- 1 -->
+<div class="smell" id="discriminant">
+  <div class="smell-header" onclick="toggle(this)">
+    <span class="badge interface">interface</span>
+    <div class="smell-title">Discriminant parameter
+      <span>kind: "duplicate" | "related"</span>
+    </div>
+    <span class="chevron">▶</span>
+  </div>
+  <div class="smell-body">
+    <p>A string or boolean parameter whose sole job is to switch behaviour inside the function. Means the function is secretly two functions with one name. The caller has to know which mode they want — that's an internal decision leaking out.</p>
+    <div class="code-pair">
+      <div class="code-box bad">
+        <h4>Smell</h4>
+        <pre><code>addWorkItemComment(
+  ticketId,
+  draft,
+  attachmentUrl,
+  recordingUrl,
+  destination,
+  kind: "duplicate" | "related",
+  newTicket?,
+)</code></pre>
+      </div>
+      <div class="code-box good">
+        <h4>Fix</h4>
+        <pre><code>addDuplicateComment(
+  ticketId,
+  draft,
+  attachmentUrl,
+  recordingUrl,
+  destination,
+)
+
+addRelatedComment(
+  ticketId,
+  draft,
+  destination,
+  newTicket,
+)</code></pre>
+      </div>
+    </div>
+    <div class="signal"><strong>Spot it:</strong> <code>if (mode === 'x')</code> or <code>switch (kind)</code> as the first thing inside a function body. Also: one parameter that's only used in half the code paths.</div>
+    <p class="origin">Discovered in: <code>ado/api.ts → addWorkItemComment</code></p>
+  </div>
+</div>
+
+<!-- 2 -->
+<div class="smell" id="lying-optional">
+  <div class="smell-header" onclick="toggle(this)">
+    <span class="badge type">type</span>
+    <div class="smell-title">Lying optional
+      <span>destination?: ADODestination — but throws if absent</span>
+    </div>
+    <span class="chevron">▶</span>
+  </div>
+  <div class="smell-body">
+    <p>A parameter typed as optional (<code>?</code>) that immediately throws if it's actually missing. The type says "you can omit this" but the runtime says "you cannot." Usually happens when a call site has a type error and the lazy fix is making the parameter optional rather than fixing the caller.</p>
+    <div class="code-pair">
+      <div class="code-box bad">
+        <h4>Smell</h4>
+        <pre><code>async function createWorkItem(
+  draft: TicketDraft,
+  destination?: ADODestination,
+) {
+  if (!destination)
+    throw new Error("required")
+  // ...
+}</code></pre>
+      </div>
+      <div class="code-box good">
+        <h4>Fix</h4>
+        <pre><code>async function createWorkItem(
+  draft: TicketDraft,
+  destination: ADODestination,
+) {
+  // TypeScript enforces it —
+  // no runtime guard needed
+}</code></pre>
+      </div>
+    </div>
+    <div class="signal"><strong>Spot it:</strong> <code>if (!x) throw</code> at the top of a function for a parameter typed as optional. The type and the runtime disagree.</div>
+    <p class="origin">Discovered in: <code>ado/api.ts → createWorkItem</code></p>
+  </div>
+</div>
+
+<!-- 3 -->
+<div class="smell" id="void-return">
+  <div class="smell-header" onclick="toggle(this)">
+    <span class="badge interface">interface</span>
+    <div class="smell-title">Void hiding useful data
+      <span>Promise&lt;void&gt; when the caller would benefit from knowing what happened</span>
+    </div>
+    <span class="chevron">▶</span>
+  </div>
+  <div class="smell-body">
+    <p>A function returns <code>void</code> but performed work that the caller might want to know about — whether something was uploaded, what ID was created, whether a fallback was used. Forces callers to use spies or side channels to observe behaviour, and makes the function harder to test with fakes.</p>
+    <div class="code-pair">
+      <div class="code-box bad">
+        <h4>Smell</h4>
+        <pre><code>async function addDuplicateComment(
+  ...
+): Promise&lt;void&gt;
+
+// caller can't know:
+// - was attachment uploaded?
+// - was viewer URL built?
+// - did it actually post?</code></pre>
+      </div>
+      <div class="code-box good">
+        <h4>Fix</h4>
+        <pre><code>async function addDuplicateComment(
+  ...
+): Promise&lt;{
+  commentId: string
+  attachmentUploaded: boolean
+  viewerUrl: string | null
+}&gt;</code></pre>
+      </div>
+    </div>
+    <div class="signal"><strong>Spot it:</strong> You're reaching for <code>jest.spyOn</code> to assert something happened, but there's a return value you could have used instead. <code>void</code> is sometimes a design smell, not just a convenience.</div>
+  </div>
+</div>
+
+<!-- 4 -->
+<div class="smell" id="wide-interface">
+  <div class="smell-header" onclick="toggle(this)">
+    <span class="badge interface">interface</span>
+    <div class="smell-title">Wide interface
+      <span>7+ parameters — caller must know too much</span>
+    </div>
+    <span class="chevron">▶</span>
+  </div>
+  <div class="smell-body">
+    <p>A function with too many parameters forces the caller to orchestrate things that should be hidden. Often a sign the function is doing multiple jobs, or that related parameters should be grouped into an object.</p>
+    <div class="code-pair">
+      <div class="code-box bad">
+        <h4>Smell</h4>
+        <pre><code>addWorkItemComment(
+  ticketId: number,
+  draft: TicketDraft,
+  attachmentDataUrl: string | undefined,
+  recordingDataUrl: string | undefined,
+  destination: ADODestination,
+  kind: "duplicate" | "related",
+  newTicket?: { id: number; url: string },
+)</code></pre>
+      </div>
+      <div class="code-box good">
+        <h4>Fix</h4>
+        <pre><code>// Option A: split (see discriminant smell)
+addDuplicateComment(ticketId, draft, media, destination)
+addRelatedComment(ticketId, draft, destination, newTicket)
+
+// Option B: group into an options object
+addComment(ticketId, {
+  draft,
+  destination,
+  media?: { attachment?, recording? },
+  newTicket?,
+})</code></pre>
+      </div>
+    </div>
+    <div class="signal"><strong>Spot it:</strong> More than 4–5 parameters. Multiple optional parameters at the end. Parameters that are only used in some code paths.</div>
+  </div>
+</div>
+
+<!-- 5 -->
+<div class="smell" id="boolean-flag">
+  <div class="smell-header" onclick="toggle(this)">
+    <span class="badge interface">interface</span>
+    <div class="smell-title">Boolean flag parameter
+      <span>doThing(id, true) — what does true mean?</span>
+    </div>
+    <span class="chevron">▶</span>
+  </div>
+  <div class="smell-body">
+    <p>A boolean parameter that controls behaviour inside a function. At the call site, <code>true</code> and <code>false</code> are meaningless without reading the function signature. Cousin of the discriminant smell — same root cause, slightly different shape.</p>
+    <div class="code-pair">
+      <div class="code-box bad">
+        <h4>Smell</h4>
+        <pre><code>// at call site — what does true mean?
+await processTicket(id, draft, true)
+
+// inside the function
+async function processTicket(
+  id: number,
+  draft: TicketDraft,
+  notify: boolean,
+)</code></pre>
+      </div>
+      <div class="code-box good">
+        <h4>Fix</h4>
+        <pre><code">// Option A: two functions
+await processTicketWithNotification(id, draft)
+await processTicketSilently(id, draft)
+
+// Option B: named option
+await processTicket(id, draft, { notify: true })</code></pre>
+      </div>
+    </div>
+    <div class="signal"><strong>Spot it:</strong> A bare <code>true</code> or <code>false</code> at a call site. You have to jump to the definition to understand it.</div>
+  </div>
+</div>
+
+<h2>Testing smells</h2>
+
+<!-- 6 -->
+<div class="smell" id="unseamed-dep">
+  <div class="smell-header" onclick="toggle(this)">
+    <span class="badge testing">testing</span>
+    <div class="smell-title">Unseamed external dependency
+      <span>fetch / new ClientSecretCredential() called directly in business logic</span>
+    </div>
+    <span class="chevron">▶</span>
+  </div>
+  <div class="smell-body">
+    <p>Business logic that calls external state (HTTP, database, file system, clock, credentials) directly — with no interface in between. Makes the code untestable without real infrastructure. AI agents can't verify their changes because tests either don't exist or are too slow to run constantly.</p>
+    <div class="code-pair">
+      <div class="code-box bad">
+        <h4>Smell</h4>
+        <pre><code>export async function queryOpenTickets(
+  destination: ADODestination,
+) {
+  // no seam — wired directly
+  const credential = new ClientSecretCredential(...)
+  const res = await fetch(`${org}/wiql`, ...)
+  // ...
+}</code></pre>
+      </div>
+      <div class="code-box good">
+        <h4>Fix</h4>
+        <pre><code>export async function queryOpenTickets(
+  destination: ADODestination,
+  client: ADOClient,  // seam injected
+) {
+  const ids = await client.query(wiql, project)
+  // ...
+}
+
+// tests use FakeADOClient
+// production uses RealADOClient</code></pre>
+      </div>
+    </div>
+    <div class="signal"><strong>Spot it:</strong> <code>fetch(</code>, <code>new SomeExternalClient(</code>, <code>fs.readFile(</code>, <code>Date.now(</code>, or <code>process.env</code> inside a function that contains business logic. Any of these crossing a module boundary without an interface.</div>
+    <p class="origin">Discovered in: <code>ado/api.ts</code> — all three exported functions</p>
+  </div>
+</div>
+
+<!-- 7 -->
+<div class="smell" id="jest-mock-reflex">
+  <div class="smell-header" onclick="toggle(this)">
+    <span class="badge testing">testing</span>
+    <div class="smell-title">Jest mock reflex
+      <span>reaching for jest.mock() when a fake would be more stable</span>
+    </div>
+    <span class="chevron">▶</span>
+  </div>
+  <div class="smell-body">
+    <p>Using <code>jest.mock()</code> to stub internal implementation details instead of injecting a fake at the interface boundary. Jest mocks are coupled to how your code works internally — refactor the internals and the mocks break, even if behaviour didn't change. Fakes are coupled only to the interface — stable by design.</p>
+    <div class="code-pair">
+      <div class="code-box bad">
+        <h4>Smell</h4>
+        <pre><code">// breaks if you rename the
+// module or change how fetch is called
+jest.mock('node-fetch')
+const mockFetch = fetch as jest.Mock
+mockFetch.mockResolvedValueOnce({
+  ok: true,
+  json: async () => ({ workItems: [] })
+})</code></pre>
+      </div>
+      <div class="code-box good">
+        <h4>Fix</h4>
+        <pre><code">// survives any internal refactor
+const client = new FakeADOClient()
+client.seed([{ id: 1, title: 'Bug' }])
+
+const result = await queryOpenTickets(
+  destination,
+  client,
+)
+expect(result).toHaveLength(1)</code></pre>
+      </div>
+    </div>
+    <div class="signal"><strong>Rule:</strong> Fakes by default. Jest spies/mocks only when there is no return value to assert on (side effects like <code>console.warn</code>, or verifying a call happened exactly N times).</div>
+  </div>
+</div>
+
+<h2>Structure smells</h2>
+
+<!-- 8 -->
+<div class="smell" id="utils-dumping">
+  <div class="smell-header" onclick="toggle(this)">
+    <span class="badge structure">structure</span>
+    <div class="smell-title">Utils dumping ground
+      <span>shared/utils.ts with 40 unrelated functions</span>
+    </div>
+    <span class="chevron">▶</span>
+  </div>
+  <div class="smell-body">
+    <p>A <code>utils.ts</code>, <code>helpers.ts</code>, or <code>shared/</code> folder that grows without a clear owner. Every function in it belongs to a domain module — it just got dumped here because it was convenient. AI agents can't find things, and the file becomes a dependency of everything.</p>
+    <div class="code-pair">
+      <div class="code-box bad">
+        <h4>Smell</h4>
+        <pre><code">shared/utils.ts
+  formatPrice()       // belongs in billing/
+  getUserDisplayName() // belongs in auth/
+  parseADOError()     // belongs in ado/
+  formatDate()        // belongs in video/
+  stripHtml()         // belongs in ado/render</code></pre>
+      </div>
+      <div class="code-box good">
+        <h4>Fix</h4>
+        <pre><code">billing/utils.ts → formatPrice()
+auth/utils.ts    → getUserDisplayName()
+ado/utils.ts     → parseADOError()
+video/utils.ts   → formatDate()
+ado/render.ts    → stripHtml()
+
+// shared/ only has truly ownerless things</code></pre>
+      </div>
+    </div>
+    <div class="signal"><strong>Spot it:</strong> A utils file imported by more than 3 unrelated modules. Ask for each function: which domain owns this concept? Move it there.</div>
+  </div>
+</div>
+
+<!-- 9 -->
+<div class="smell" id="layer-folders">
+  <div class="smell-header" onclick="toggle(this)">
+    <span class="badge structure">structure</span>
+    <div class="smell-title">Layer-based folder structure
+      <span>controllers/ services/ repositories/ as top-level folders</span>
+    </div>
+    <span class="chevron">▶</span>
+  </div>
+  <div class="smell-body">
+    <p>Organising by technical layer instead of domain concept. Every feature change touches 3–4 folders. Destroys locality — the thing that lets both humans and AI agents find everything related to one concept in one place.</p>
+    <div class="code-pair">
+      <div class="code-box bad">
+        <h4>Smell</h4>
+        <pre><code">src/
+  controllers/
+    videoController.ts
+    authController.ts
+  services/
+    videoService.ts
+    authService.ts
+  repositories/
+    videoRepo.ts
+    authRepo.ts</code></pre>
+      </div>
+      <div class="code-box good">
+        <h4>Fix</h4>
+        <pre><code">src/modules/
+  video/
+    index.ts        ← public interface
+    service.ts
+    repository.ts
+    video.test.ts
+  auth/
+    index.ts
+    service.ts
+    repository.ts
+    auth.test.ts</code></pre>
+      </div>
+    </div>
+    <div class="signal"><strong>Spot it:</strong> Changing one feature requires opening 3+ top-level folders. The folder names are technical terms (controller, service, repo) not domain terms (video, auth, billing).</div>
+  </div>
+</div>
+
+<!-- 10 -->
+<div class="smell" id="parallel-impl">
+  <div class="smell-header" onclick="toggle(this)">
+    <span class="badge structure">structure</span>
+    <div class="smell-title">Parallel implementation
+      <span>same concept in frontend and backend with no shared source of truth</span>
+    </div>
+    <span class="chevron">▶</span>
+  </div>
+  <div class="smell-body">
+    <p>The same concept (a status label, a validation rule, a business calculation) implemented twice — once on each side of a boundary. They will drift. An AI agent fixing one side has no way to know the other exists.</p>
+    <div class="code-pair">
+      <div class="code-box bad">
+        <h4>Smell</h4>
+        <pre><code">// frontend
+const label = video.published
+  ? 'Live' : 'Draft'
+
+// backend (different field name!)
+const label = video.isPublished
+  ? 'Live' : 'Draft'
+
+// one day these will disagree silently</code></pre>
+      </div>
+      <div class="code-box good">
+        <h4>Fix</h4>
+        <pre><code">// shared/video.ts — one source of truth
+export function getVideoStatusLabel(
+  video: { published: boolean }
+): 'Live' | 'Draft' {
+  return video.published ? 'Live' : 'Draft'
+}
+
+// both sides import from here</code></pre>
+      </div>
+    </div>
+    <div class="signal"><strong>Spot it:</strong> The same business term appears in both <code>src/</code> and a frontend folder. Status labels, validation logic, price formatting, date display — any concept with a "correct" answer that two places compute independently.</div>
+  </div>
+</div>
+
+<!-- 11 -->
+<div class="smell" id="wrapper-module">
+  <div class="smell-header" onclick="toggle(this)">
+    <span class="badge structure">structure</span>
+    <div class="smell-title">Pointless wrapper module
+      <span>a file that just re-exports or adds one line around another call</span>
+    </div>
+    <span class="chevron">▶</span>
+  </div>
+  <div class="smell-body">
+    <p>A module that adds a layer of indirection without adding any depth — it re-exports something unchanged, or wraps a call with trivially simple logic. Adds a file to navigate, a concept to hold in memory, and an import to maintain — for no benefit.</p>
+    <div class="code-pair">
+      <div class="code-box bad">
+        <h4>Smell</h4>
+        <pre><code">// http-client.ts — adds nothing
+export async function get(url: string) {
+  return fetch(url)
+}
+
+export async function post(url: string, body: unknown) {
+  return fetch(url, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  })
+}</code></pre>
+      </div>
+      <div class="code-box good">
+        <h4>Fix</h4>
+        <pre><code">// Only worth wrapping if you're adding
+// real depth: auth, retries, error
+// normalisation, base URL, timeouts.
+// If not — just use fetch directly,
+// or make the wrapper actually deep.</code></pre>
+      </div>
+    </div>
+    <div class="signal"><strong>Spot it:</strong> A file where the implementation is barely longer than the interface. Ask: what complexity does this hide? If the answer is "none", delete it.</div>
+  </div>
+</div>
+
+<h2>The fix — patterns to aim for</h2>
+
+<div class="smell open" id="vertical-slice">
+  <div class="smell-header" onclick="toggle(this)">
+    <span class="badge structure" style="background:#e8f5e9;color:#1b5e20;">pattern</span>
+    <div class="smell-title">Vertical slicing
+      <span>organise by feature/domain, not by technical layer</span>
+    </div>
+    <span class="chevron">▶</span>
+  </div>
+  <div class="smell-body">
+    <p>The positive fix for layer-based folders. Each vertical slice owns its full stack — interface, business logic, data access, fake, tests — in one folder. Nothing leaks into another slice. An AI agent can read one slice and fully understand a feature without crossing into another folder.</p>
+    <div class="code-pair">
+      <div class="code-box bad">
+        <h4>Horizontal (smell)</h4>
+        <pre><code>src/
+  controllers/
+    videoController.ts
+    authController.ts
+    adoController.ts
+  services/
+    videoService.ts
+    authService.ts
+    adoService.ts
+  repositories/
+    videoRepo.ts
+    authRepo.ts
+    adoRepo.ts
+
+// changing one feature = 3 folders</code></pre>
+      </div>
+      <div class="code-box good">
+        <h4>Vertical (fix)</h4>
+        <pre><code">src/modules/
+  ado/
+    index.ts       ← public interface
+    api.ts         ← business logic
+    client.ts      ← real ADOClient
+    fake-client.ts ← test ADOClient
+    api.test.ts    ← tests
+  video/
+    index.ts
+    service.ts
+    ...
+// changing one feature = 1 folder</code></pre>
+      </div>
+    </div>
+    <p>Maps directly onto every other concept in this library:</p>
+    <table style="width:100%;border-collapse:collapse;font-size:0.85rem;margin-top:0.5rem;">
+      <thead><tr style="border-bottom:1px solid #ddd;">
+        <th style="text-align:left;padding:0.4rem;font-family:sans-serif;">Concept</th>
+        <th style="text-align:left;padding:0.4rem;font-family:sans-serif;">In a vertical slice</th>
+      </tr></thead>
+      <tbody>
+        <tr style="border-bottom:1px solid #eee;"><td style="padding:0.4rem;">Locality</td><td style="padding:0.4rem;">changes live in one slice</td></tr>
+        <tr style="border-bottom:1px solid #eee;"><td style="padding:0.4rem;">Deep module</td><td style="padding:0.4rem;">slice has one <code>index.ts</code> public interface</td></tr>
+        <tr style="border-bottom:1px solid #eee;"><td style="padding:0.4rem;">Seam</td><td style="padding:0.4rem;">boundary between slices</td></tr>
+        <tr style="border-bottom:1px solid #eee;"><td style="padding:0.4rem;">Fake client</td><td style="padding:0.4rem;">lives inside the slice next to the real one</td></tr>
+        <tr><td style="padding:0.4rem;">7–8 chunks</td><td style="padding:0.4rem;">7–8 vertical slices</td></tr>
+      </tbody>
+    </table>
+    <div class="signal" style="margin-top:0.75rem;"><strong>AI benefit:</strong> proximity is documentation. The agent sees <code>client.ts</code> and <code>fake-client.ts</code> side by side and knows without being told that fakes are how this codebase does testing. No CLAUDE.md entry needed.</div>
+    <p class="origin">See also: <a href="glossary.html#vertical-slice">Glossary → Vertical Slice</a> · <a href="../lessons/0004-finding-module-boundaries.html">Lesson 4</a></p>
+  </div>
+</div>
+
+<footer>
+  Built from real code review sessions. Cross-reference: <a href="../lessons/0002-deep-vs-shallow.html">Lesson 2 (Deep vs Shallow)</a> · <a href="../lessons/0003-seams-and-adapters.html">Lesson 3 (Seams &amp; Adapters)</a> · <a href="../lessons/0004-finding-module-boundaries.html">Lesson 4 (Module Boundaries)</a> · <a href="glossary.html">Glossary</a><br>
+  Source: <em>A Philosophy of Software Design</em> (Ousterhout) · <em>Working Effectively with Legacy Code</em> (Feathers) · real code review of <code>ado/api.ts</code>
+</footer>
+
+<script>
+function toggle(header) {
+  const card = header.closest('.smell')
+  card.classList.toggle('open')
+}
+</script>
+
+</body>
+</html>

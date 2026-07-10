@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 4 — Finding Your Module Boundaries</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Georgia, serif; background: #fafaf8; color: #1a1a1a; max-width: 720px; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; line-height: 1.7; }
+  header { margin-bottom: 2.5rem; }
+  .lesson-num { font-family: sans-serif; font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: #888; }
+  h1 { font-size: 1.9rem; font-weight: 700; margin-top: 0.3rem; line-height: 1.2; }
+  .tagline { font-size: 1.05rem; color: #555; margin-top: 0.5rem; font-style: italic; }
+  h2 { font-size: 1.1rem; font-weight: 700; margin: 2rem 0 0.75rem; font-family: sans-serif; text-transform: uppercase; letter-spacing: 0.06em; color: #444; }
+  p { margin-bottom: 1rem; }
+  blockquote { border-left: 3px solid #bbb; padding-left: 1rem; margin: 1.2rem 0; color: #444; font-style: italic; }
+  blockquote cite { font-style: normal; font-size: 0.82rem; display: block; margin-top: 0.3rem; color: #888; }
+  code { font-family: 'Courier New', monospace; font-size: 0.88em; background: #ede9df; padding: 0.1em 0.35em; border-radius: 3px; }
+  pre code { background: none; padding: 0; border-radius: 0; font-size: 1em; }
+  pre { font-family: 'Courier New', monospace; font-size: 0.84rem; background: #1e1e2e; color: #cdd6f4; padding: 1.2rem; border-radius: 6px; overflow-x: auto; margin: 1rem 0 1.5rem; line-height: 1.55; }
+  .callout { background: #f0ede6; border-left: 4px solid #888; padding: 1rem 1.2rem; border-radius: 0 6px 6px 0; margin: 1.5rem 0; }
+  .callout.key { border-color: #2196f3; background: #e3f2fd; }
+  .callout.warn { border-color: #e53935; background: #ffebee; }
+  .callout.good { border-color: #43a047; background: #e8f5e9; }
+  .callout.tip { border-color: #9c27b0; background: #f3e5f5; }
+
+  .heuristic { display: flex; gap: 1rem; margin-bottom: 1.2rem; padding: 1rem; background: #f5f5f0; border-radius: 6px; border: 1px solid #e0ddd5; }
+  .heuristic-num { font-family: sans-serif; font-size: 1.4rem; font-weight: 700; color: #bbb; flex-shrink: 0; line-height: 1; padding-top: 0.1rem; }
+  .heuristic-body h4 { font-family: sans-serif; font-size: 0.9rem; font-weight: 700; margin-bottom: 0.3rem; }
+  .heuristic-body p { font-size: 0.9rem; margin: 0; color: #444; }
+  .heuristic-body code { font-size: 0.82em; }
+
+  /* Map exercise */
+  .map-exercise { background: #1e1e2e; color: #cdd6f4; border-radius: 8px; padding: 1.5rem; margin: 1.5rem 0; }
+  .map-exercise h3 { font-family: sans-serif; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.1em; color: #89b4fa; margin-bottom: 1rem; }
+  #chunk-list { list-style: none; margin-bottom: 1rem; min-height: 2rem; }
+  #chunk-list li { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.4rem; font-size: 0.9rem; color: #cdd6f4; }
+  #chunk-list li button { background: none; border: none; color: #f38ba8; cursor: pointer; font-size: 0.85rem; padding: 0.1rem 0.3rem; }
+  .map-input-row { display: flex; gap: 0.5rem; }
+  .map-input-row input { flex: 1; background: #181825; border: 1px solid #45475a; color: #cdd6f4; border-radius: 4px; padding: 0.5rem 0.75rem; font-family: 'Courier New', monospace; font-size: 0.9rem; }
+  .map-input-row input:focus { outline: none; border-color: #89b4fa; }
+  .map-input-row button { background: #89b4fa; color: #1e1e2e; border: none; padding: 0.5rem 1rem; border-radius: 4px; font-family: sans-serif; font-weight: 600; font-size: 0.85rem; cursor: pointer; }
+  .chunk-count { font-family: sans-serif; font-size: 0.82rem; color: #6c7086; margin-top: 0.5rem; }
+  .chunk-count.ok { color: #a6e3a1; }
+  .chunk-count.warn { color: #f9e2af; }
+  .chunk-count.bad { color: #f38ba8; }
+
+  /* Quiz */
+  .quiz code { background: #313244; color: #cdd6f4; border-radius: 3px; }
+  .quiz { background: #1e1e2e; color: #cdd6f4; border-radius: 8px; padding: 1.5rem; margin: 2rem 0; }
+  .quiz h3 { font-family: sans-serif; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.1em; color: #89b4fa; margin-bottom: 1rem; }
+  .question { margin-bottom: 1.5rem; }
+  .question p { font-size: 0.95rem; margin-bottom: 0.75rem; color: #cdd6f4; }
+  .options label { display: block; position: relative; padding-left: 1.6rem; margin-bottom: 0.6rem; cursor: pointer; font-size: 0.9rem; color: #bac2de; line-height: 1.6; }
+  .options input[type=radio] { position: absolute; left: 0; top: 0.35rem; accent-color: #89b4fa; }
+  .feedback { display: none; margin-top: 0.6rem; padding: 0.5rem 0.75rem; border-radius: 4px; font-size: 0.88rem; font-family: sans-serif; }
+  .feedback.correct { background: #1e3a2f; color: #a6e3a1; display: block; }
+  .feedback.wrong { background: #3a1e1e; color: #f38ba8; display: block; }
+  .quiz-btn { background: #89b4fa; color: #1e1e2e; border: none; padding: 0.6rem 1.4rem; border-radius: 4px; font-family: sans-serif; font-weight: 600; font-size: 0.9rem; cursor: pointer; margin-top: 0.5rem; }
+  .quiz-btn:hover { background: #b4c9fa; }
+
+  nav { margin-top: 3rem; border-top: 1px solid #ddd; padding-top: 1.5rem; display: flex; justify-content: space-between; font-family: sans-serif; font-size: 0.85rem; }
+  nav a { color: #2196f3; text-decoration: none; }
+  nav a:hover { text-decoration: underline; }
+  .source-rec { background: #fff9e6; border: 1px solid #f9d94d; border-radius: 6px; padding: 1rem 1.2rem; margin: 2rem 0; font-family: sans-serif; font-size: 0.88rem; }
+  .source-rec strong { display: block; margin-bottom: 0.3rem; }
+  .ask-teacher { background: #e8f5e9; border: 1px solid #a5d6a7; border-radius: 6px; padding: 0.9rem 1.2rem; margin: 2.5rem 0 1rem; font-family: sans-serif; font-size: 0.88rem; }
+  .exercise { background: #f3e5f5; border: 1px solid #ce93d8; border-radius: 6px; padding: 1.2rem; margin: 2rem 0; }
+  .exercise h3 { font-family: sans-serif; font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #6a1b9a; margin-bottom: 0.75rem; }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="lesson-num">Lesson 4 of 5</p>
+  <h1>Finding Your Module Boundaries</h1>
+  <p class="tagline">How to carve a codebase into 7–8 chunks a human (and an AI) can hold in mind</p>
+</header>
+
+<h2>The goal: a mental map with 7–8 lumps</h2>
+
+<p>Human working memory caps out at roughly 7 items. AI agents share this constraint — not because of biology, but because every item they must track eats context and increases the chance of losing the thread.</p>
+
+<p>The goal is a codebase you can describe in one breath: <em>"We have Auth, Video, Billing, Notifications, the API layer, and the DB layer."</em> Six chunks. Anyone — human or AI — can orient themselves immediately.</p>
+
+<blockquote>
+  "Reducing modules to seven or eight lumps decreases cognitive load managing code bases."
+  <cite>— Matt, AI Hero</cite>
+</blockquote>
+
+<p>The problem in most codebases isn't too few modules — it's too many, too small, too interrelated. You end up with a web instead of a map.</p>
+
+<h2>Four heuristics for drawing the boundary</h2>
+
+<div class="heuristic">
+  <div class="heuristic-num">1</div>
+  <div class="heuristic-body">
+    <h4>Things that change together should live together</h4>
+    <p>If every time you touch feature X you also touch files A, B, and C — those three files belong in the same module. Scattered files that move in lockstep are a module waiting to be created. This is <strong>locality</strong>.</p>
+  </div>
+</div>
+
+<div class="heuristic">
+  <div class="heuristic-num">2</div>
+  <div class="heuristic-body">
+    <h4>A module owns one concept, not one layer</h4>
+    <p>Don't split by layer (<code>controllers/</code>, <code>services/</code>, <code>repositories/</code> all separate). Split by concept (<code>video/</code> containing its own controller, service, and repository). When something changes in Video, you're in one folder.</p>
+  </div>
+</div>
+
+<div class="heuristic">
+  <div class="heuristic-num">3</div>
+  <div class="heuristic-body">
+    <h4>Can you name it in two words?</h4>
+    <p>If you can't name a module with a clear noun — <code>VideoService</code>, <code>AuthModule</code>, <code>BillingEngine</code> — it probably hasn't found its boundary yet. Vague names like <code>helpers/</code>, <code>utils/</code>, <code>shared/</code> are signs of un-owned concepts.</p>
+  </div>
+</div>
+
+<div class="heuristic">
+  <div class="heuristic-num">4</div>
+  <div class="heuristic-body">
+    <h4>Where does external state cross the boundary?</h4>
+    <p>Every place your code talks to a database, an API, the file system, or the clock is a natural module boundary. The call to external state is where the seam should live (see <a href="0003-seams-and-adapters.html">Lesson 3</a>). These are also your best candidates for deep modules — they hide I/O behind a clean interface.</p>
+  </div>
+</div>
+
+<h2>The parallel implementation smell</h2>
+
+<p>One of the clearest signs a module boundary is missing: <strong>the same concept implemented twice</strong> — once on the frontend, once on the backend, with no shared source of truth.</p>
+
+<pre><code>// frontend/hooks/useVideoStatus.ts
+const statusLabel = video.published ? 'Live' : 'Draft'
+
+// backend/utils/video-helpers.ts
+const label = video.isPublished ? 'Live' : 'Draft'  // different field name!
+</code></pre>
+
+<p>These two implementations will drift. One day they'll disagree silently. The fix is a single <code>video/</code> module that owns the concept of video status — with a shared type and the label logic in one place, imported by both sides.</p>
+
+<div class="callout warn">
+  <strong>AI makes this worse.</strong> An AI agent fixing a bug in one implementation has no way to know the other exists. It fixes one, ships, and the discrepancy becomes a production incident. Locality is the only fix.
+</div>
+
+<h2>The fix: a monorepo with a shared package</h2>
+
+<p>If you have a Next.js frontend and an Express backend, they live in separate apps — but that doesn't mean you duplicate logic. The fix is a <strong>monorepo with a shared package</strong> both sides import from.</p>
+
+<pre><code>apps/
+  web/          ← Next.js
+  api/          ← Express
+packages/
+  domain/       ← shared logic (both sides need it)
+  types/        ← shared shapes (no logic, just contracts)</code></pre>
+
+<p>Both apps import from the same source:</p>
+
+<pre><code>// apps/web/hooks/useVideoStatus.ts
+import { getStatusLabel } from '@yourco/domain/video'
+
+// apps/api/routes/videos.ts
+import { getStatusLabel } from '@yourco/domain/video'</code></pre>
+
+<p>One definition. One place to fix. When an AI agent changes <code>packages/domain/video</code>, it affects both sides — and it knows it.</p>
+
+<div class="callout key">
+  <strong>Tooling:</strong> pnpm workspaces (or npm workspaces) wire packages together locally without publishing to npm. Turborepo or Nx add build caching on top. <code>tsconfig paths</code> lets TypeScript resolve <code>@yourco/domain</code> to the local package.
+</div>
+
+<h2>Where does a concept live? Three buckets</h2>
+
+<p>Once you have a monorepo, you need a rule for which bucket each concept goes in. There are only three:</p>
+
+<pre><code>Is it just a shape (no logic)?
+  → packages/types
+
+Is it logic?
+  Does only one side need it?
+    → keep it in that app
+  Do both sides need it?
+    → packages/domain</code></pre>
+
+<p><code>packages/domain</code> is not a dumping ground for all logic — only logic that <strong>both sides need to agree on</strong>. If only one side cares, moving it to shared adds a dependency for no reason.</p>
+
+<p>The test: <strong>if you could write a unit test for it, it could be domain — but only move it if both sides need it.</strong></p>
+
+<table style="width:100%;border-collapse:collapse;font-family:sans-serif;font-size:0.88rem;margin:1rem 0 1.5rem;">
+  <thead>
+    <tr style="background:#f0ede6;">
+      <th style="padding:0.6rem 0.8rem;text-align:left;border-bottom:2px solid #ddd;">Example</th>
+      <th style="padding:0.6rem 0.8rem;text-align:left;border-bottom:2px solid #ddd;">Bucket</th>
+      <th style="padding:0.6rem 0.8rem;text-align:left;border-bottom:2px solid #ddd;">Why</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr style="border-bottom:1px solid #eee;">
+      <td style="padding:0.6rem 0.8rem;"><code>POST /videos</code> request body shape</td>
+      <td style="padding:0.6rem 0.8rem;">types</td>
+      <td style="padding:0.6rem 0.8rem;">No logic, just a contract</td>
+    </tr>
+    <tr style="border-bottom:1px solid #eee;">
+      <td style="padding:0.6rem 0.8rem;">Video state transition validation</td>
+      <td style="padding:0.6rem 0.8rem;">domain</td>
+      <td style="padding:0.6rem 0.8rem;">Backend rejects invalid transitions; frontend disables the button — same rule, both sides</td>
+    </tr>
+    <tr style="border-bottom:1px solid #eee;">
+      <td style="padding:0.6rem 0.8rem;">User display name (<code>preferredName</code> → <code>firstName + lastName</code> → email prefix)</td>
+      <td style="padding:0.6rem 0.8rem;">domain</td>
+      <td style="padding:0.6rem 0.8rem;">Nav on frontend, notification emails on backend — same logic, both sides</td>
+    </tr>
+    <tr style="border-bottom:1px solid #eee;">
+      <td style="padding:0.6rem 0.8rem;">Queue routing for transcoding jobs (file &gt; 2GB → high-priority queue)</td>
+      <td style="padding:0.6rem 0.8rem;">api app</td>
+      <td style="padding:0.6rem 0.8rem;">Backend-only concern, frontend never needs it</td>
+    </tr>
+    <tr>
+      <td style="padding:0.6rem 0.8rem;">80% watch-progress → "completed" UI state</td>
+      <td style="padding:0.6rem 0.8rem;">web app</td>
+      <td style="padding:0.6rem 0.8rem;">Frontend-only UI state, backend never needs it</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>What the folder structure should express</h2>
+
+<p>Your file system is the first thing an AI agent reads. It should mirror the mental map you hold:</p>
+
+<pre><code>src/
+  modules/
+    auth/           ← owns: login, tokens, sessions, user identity
+    video/          ← owns: CRUD, publishing, status, metadata
+    billing/        ← owns: subscriptions, invoices, payment events
+    notifications/  ← owns: email, push, in-app alerts
+  infrastructure/
+    db/             ← owns: connection, migrations
+    http/           ← owns: server setup, middleware
+  shared/
+    types.ts        ← only truly cross-cutting types (keep this tiny)</code></pre>
+
+<p>An AI arriving here can orient in seconds. It knows where to look. It knows what it shouldn't touch when working on <code>video/</code>.</p>
+
+<div class="callout tip">
+  <strong>The <code>shared/</code> trap.</strong> Every codebase has one. It grows until it becomes a dumping ground with no clear owner. If something lives in <code>shared/</code>, ask: which module actually owns this concept? Move it there. Only leave things in <code>shared/</code> that genuinely have no single owner.
+</div>
+
+<h2>What a single module looks like inside</h2>
+
+<p>Every vertical slice follows the same internal shape:</p>
+
+<pre><code>auth/
+  index.ts           ← public API — only import from here
+  service.ts         ← business logic (pure, no I/O)
+  client.ts          ← AuthClient interface + RealAuthClient
+  fake-client.ts     ← FakeAuthClient (in-memory, test only)
+  types.ts</code></pre>
+
+<p><strong>Rule:</strong> <code>service.ts</code> belongs if the module has business logic you could test without a database or HTTP call. If the module is just a thin pass-through to an external system, it may not need one.</p>
+
+<h2>When a module has multiple external clients</h2>
+
+<p>Sometimes a module talks to more than one external system — for example, an <code>auth/</code> module that calls both Azure AD (MS Graph) and a database. The threshold rule: <strong>2 clients → flat files, 3+ clients → make a <code>clients/</code> subfolder.</strong></p>
+
+<p>With a <code>clients/</code> subfolder, keep the fake next to the real file it doubles:</p>
+
+<pre><code>auth/
+  index.ts
+  service.ts
+  types.ts
+  clients/
+    ado-client.ts
+    ado-client.fake.ts     ← stays next to the real one alphabetically
+    ms-graph-client.ts
+    ms-graph-client.fake.ts</code></pre>
+
+<div class="callout key">
+  <strong>Naming convention:</strong> <code>ado-client.fake.ts</code> not <code>in-memory-ado.ts</code>. The <code>.fake</code> suffix keeps the real and fake files adjacent in any file explorer — easier to navigate for humans and AI alike. Pick one convention and apply it consistently across the whole codebase.
+</div>
+
+<h2>Interactive: map your own codebase</h2>
+
+<div class="map-exercise">
+  <h3>Your module map</h3>
+  <p style="font-size:0.88rem;color:#bac2de;margin-bottom:1rem;">List the major concepts in your codebase — one per line. Aim for the top-level chunks, not individual files. What are the things you'd explain to a new hire on day one?</p>
+  <ul id="chunk-list"></ul>
+  <div class="map-input-row">
+    <input type="text" id="chunk-input" placeholder="e.g. Auth, Video, Billing..." onkeydown="if(event.key==='Enter')addChunk()">
+    <button onclick="addChunk()">Add</button>
+  </div>
+  <p class="chunk-count" id="chunk-feedback"></p>
+</div>
+
+<p>Once you have your list, look at each chunk and ask:</p>
+<ul style="margin: 0.5rem 0 1rem 1.5rem; line-height: 2;">
+  <li>Does it live in one place in the folder structure?</li>
+  <li>Or is it scattered across multiple folders?</li>
+  <li>Is any chunk actually two concepts that should be split?</li>
+  <li>Are any two chunks so intertwined they're really one?</li>
+</ul>
+
+<div class="exercise">
+  <h3>Applied exercise — do this now</h3>
+  <p style="margin-bottom:0.75rem;">Use the map above to list your codebase's chunks. Then pick the one chunk that you know is <em>most scattered</em> — the concept that lives in the most different folders. Answer:</p>
+  <ol style="margin-left:1.2rem;line-height:2;margin-bottom:0.75rem;">
+    <li>What is the concept? (Name it)</li>
+    <li>Which files currently own a piece of it? (List 3–5)</li>
+    <li>Is there a parallel implementation somewhere (frontend + backend doing the same thing)?</li>
+    <li>If you consolidated all of it into one folder, what would that folder export?</li>
+  </ol>
+  <p>Paste your answer here and ask: "Is this a good module boundary? What should its public interface look like?" Your teacher will help you sketch the interface before you write a line of code.</p>
+</div>
+
+<div class="source-rec">
+  <strong>Primary source</strong>
+  <em>A Philosophy of Software Design</em>, Chapter 5: "Information Hiding (and Leakage)" and Chapter 9: "Better Together or Better Apart?" These two chapters directly address when to split vs consolidate modules. Worth reading before making big structural decisions. <a href="https://www.goodreads.com/book/show/39996759-a-philosophy-of-software-design" target="_blank">Find it →</a>
+</div>
+
+<!-- Quiz -->
+<div class="quiz">
+  <h3>Check your understanding</h3>
+
+  <div class="question">
+    <p>1. Your codebase has <code>controllers/videoController.ts</code>, <code>services/videoService.ts</code>, <code>repositories/videoRepo.ts</code>, and <code>types/video.d.ts</code>. Every video feature change touches all four. What's the problem and fix?</p>
+    <div class="options">
+      <label><input type="radio" name="q1" value="a"> Too many files — merge them into one big file</label>
+      <label><input type="radio" name="q1" value="b"> Organised by layer, not by concept — low locality. Consolidate into a single <code>video/</code> module folder</label>
+      <label><input type="radio" name="q1" value="c"> Missing a <code>video/utils.ts</code> — add shared helpers</label>
+      <label><input type="radio" name="q1" value="d"> This is correct MVC structure — don't change it</label>
+    </div>
+    <div class="feedback" id="q1-correct">Correct. Layer-based structure (controllers/, services/, repositories/ as top-level folders) destroys locality. Every concept is split across four folders. The fix is to organise by concept: a single <code>video/</code> folder containing its own controller, service, repository, and types. One concept, one place.</div>
+    <div class="feedback" id="q1-wrong">The problem is low locality from layer-based organisation. MVC as a top-level folder structure means every feature change touches 4 folders — bad for humans and AI. The fix is concept-based organisation: one <code>video/</code> folder containing everything video-related.</div>
+  </div>
+
+  <div class="question">
+    <p>2. You have a <code>shared/utils.ts</code> file with 40 functions — date formatting, string helpers, API error parsing, price formatting, user display name logic. What should you do?</p>
+    <div class="options">
+      <label><input type="radio" name="q2" value="a"> Split it into <code>shared/date-utils.ts</code>, <code>shared/string-utils.ts</code>, etc.</label>
+      <label><input type="radio" name="q2" value="b"> Ask: which module actually owns each function? Move each one to its rightful owner. Only leave truly ownerless things in shared.</label>
+      <label><input type="radio" name="q2" value="c"> Leave it — utils files are expected in every codebase</label>
+      <label><input type="radio" name="q2" value="d"> Delete everything that's used in fewer than 3 places</label>
+    </div>
+    <div class="feedback" id="q2-correct">Correct. Most things in a utils file have an obvious owner — they've just been displaced. Price formatting belongs in Billing. User display name logic belongs in Auth/User. Date formatting used by the video scheduler belongs in Video. Move each to its owner. What's left in shared should be tiny.</div>
+    <div class="feedback" id="q2-wrong">Splitting shared/ into more shared/ files just reorganises the same problem. The real fix is to ask who owns each function. Most of them have a clear domain owner — they just got dumped in utils because it was convenient. Move them home.</div>
+  </div>
+
+  <div class="question">
+    <p>3. You spot this in a codebase — the same email validation logic in <code>frontend/src/components/SignupForm.tsx</code> and <code>backend/src/routes/auth.ts</code>. What's the risk and what should you do?</p>
+    <div class="options">
+      <label><input type="radio" name="q3" value="a"> Low risk — validation is simple. Leave both copies.</label>
+      <label><input type="radio" name="q3" value="b"> Extract to a shared <code>validation/</code> package used by both sides</label>
+      <label><input type="radio" name="q3" value="c"> Delete the frontend one — backend validates anyway</label>
+      <label><input type="radio" name="q3" value="d"> Add a comment linking the two files so they stay in sync</label>
+    </div>
+    <div class="feedback" id="q3-correct">Correct. Two implementations will drift — and an AI fixing one will never know about the other. Extract to a single source of truth (a shared package or a module boundary both sides import from). The concept of "valid email" should live in exactly one place. B is the right move here.</div>
+    <div class="feedback" id="q3-wrong">Parallel implementations always drift eventually — and AI accelerates that drift by fixing one side without knowing the other exists. The only safe fix is a single source of truth. A comment won't survive refactoring. Deleting the frontend copy breaks the UX feedback loop.</div>
+  </div>
+
+  <button class="quiz-btn" onclick="checkQuiz()">Check answers</button>
+</div>
+
+<div class="ask-teacher">
+  <strong>Something unclear?</strong> List your current module chunks and ask: "Is this a good breakdown? What should be consolidated or split?" Or paste a specific file you're unsure how to categorise.
+</div>
+
+<nav>
+  <a href="0003-seams-and-adapters.html">← Lesson 3: Seams &amp; Adapters</a>
+  <a href="0005-building-the-test-harness.html">Lesson 5: Building the Test Harness →</a>
+</nav>
+
+<script>
+const chunks = [];
+
+function addChunk() {
+  const input = document.getElementById('chunk-input');
+  const val = input.value.trim();
+  if (!val) return;
+  chunks.push(val);
+  input.value = '';
+  renderChunks();
+  input.focus();
+}
+
+function removeChunk(i) {
+  chunks.splice(i, 1);
+  renderChunks();
+}
+
+function renderChunks() {
+  const list = document.getElementById('chunk-list');
+  const feedback = document.getElementById('chunk-feedback');
+  list.innerHTML = chunks.map((c, i) =>
+    `<li>● ${c} <button onclick="removeChunk(${i})">✕</button></li>`
+  ).join('');
+  const n = chunks.length;
+  if (n === 0) { feedback.textContent = ''; return; }
+  if (n <= 8) {
+    feedback.className = 'chunk-count ok';
+    feedback.textContent = `${n} chunk${n===1?'':'s'} — good, within the 7–8 target`;
+  } else if (n <= 12) {
+    feedback.className = 'chunk-count warn';
+    feedback.textContent = `${n} chunks — getting complex. Can any be merged?`;
+  } else {
+    feedback.className = 'chunk-count bad';
+    feedback.textContent = `${n} chunks — too many to hold in working memory. Look for consolidation opportunities.`;
+  }
+}
+
+function checkQuiz() {
+  const answers = { q1: 'b', q2: 'b', q3: 'b' };
+  Object.entries(answers).forEach(([q, correct]) => {
+    const selected = document.querySelector(`input[name="${q}"]:checked`);
+    if (!selected) return;
+    const correctEl = document.getElementById(`${q}-correct`);
+    const wrongEl = document.getElementById(`${q}-wrong`);
+    if (!correctEl || !wrongEl) return;
+    if (selected.value === correct) {
+      correctEl.className = 'feedback correct';
+      wrongEl.className = 'feedback';
+    } else {
+      correctEl.className = 'feedback';
+      wrongEl.className = 'feedback wrong';
+    }
+  });
+}
+</script>
+
+</body>
+</html>

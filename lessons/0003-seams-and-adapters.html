@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 3 — Seams & Adapters</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Georgia, serif; background: #fafaf8; color: #1a1a1a; max-width: 720px; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; line-height: 1.7; }
+  header { margin-bottom: 2.5rem; }
+  .lesson-num { font-family: sans-serif; font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: #888; }
+  h1 { font-size: 1.9rem; font-weight: 700; margin-top: 0.3rem; line-height: 1.2; }
+  .tagline { font-size: 1.05rem; color: #555; margin-top: 0.5rem; font-style: italic; }
+  h2 { font-size: 1.1rem; font-weight: 700; margin: 2rem 0 0.75rem; font-family: sans-serif; text-transform: uppercase; letter-spacing: 0.06em; color: #444; }
+  p { margin-bottom: 1rem; }
+  blockquote { border-left: 3px solid #bbb; padding-left: 1rem; margin: 1.2rem 0; color: #444; font-style: italic; }
+  blockquote cite { font-style: normal; font-size: 0.82rem; display: block; margin-top: 0.3rem; color: #888; }
+  code { font-family: 'Courier New', monospace; font-size: 0.88em; background: #ede9df; padding: 0.1em 0.35em; border-radius: 3px; }
+  pre code { background: none; padding: 0; border-radius: 0; font-size: 1em; }
+  pre { font-family: 'Courier New', monospace; font-size: 0.84rem; background: #1e1e2e; color: #cdd6f4; padding: 1.2rem; border-radius: 6px; overflow-x: auto; margin: 1rem 0 1.5rem; line-height: 1.55; }
+  .callout { background: #f0ede6; border-left: 4px solid #888; padding: 1rem 1.2rem; border-radius: 0 6px 6px 0; margin: 1.5rem 0; }
+  .callout.key { border-color: #2196f3; background: #e3f2fd; }
+  .callout.warn { border-color: #e53935; background: #ffebee; }
+  .callout.good { border-color: #43a047; background: #e8f5e9; }
+
+  .diagram { background: #1e1e2e; color: #cdd6f4; border-radius: 8px; padding: 1.5rem; margin: 1.5rem 0; font-family: 'Courier New', monospace; font-size: 0.85rem; line-height: 1.8; }
+  .diagram .label { color: #89b4fa; font-weight: 700; }
+  .diagram .seam { color: #f9e2af; }
+  .diagram .impl { color: #a6e3a1; }
+  .diagram .caller { color: #f38ba8; }
+
+  /* Quiz */
+  .quiz code { background: #313244; color: #cdd6f4; border-radius: 3px; }
+  .quiz { background: #1e1e2e; color: #cdd6f4; border-radius: 8px; padding: 1.5rem; margin: 2rem 0; }
+  .quiz h3 { font-family: sans-serif; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.1em; color: #89b4fa; margin-bottom: 1rem; }
+  .question { margin-bottom: 1.5rem; }
+  .question p { font-size: 0.95rem; margin-bottom: 0.75rem; color: #cdd6f4; }
+  .question pre { font-size: 0.8rem; padding: 0.8rem; background: #181825; border-radius: 4px; margin-bottom: 0.75rem; }
+  .options label { display: block; position: relative; padding-left: 1.6rem; margin-bottom: 0.6rem; cursor: pointer; font-size: 0.9rem; color: #bac2de; line-height: 1.6; }
+  .options input[type=radio] { position: absolute; left: 0; top: 0.35rem; accent-color: #89b4fa; }
+  .feedback { display: none; margin-top: 0.6rem; padding: 0.5rem 0.75rem; border-radius: 4px; font-size: 0.88rem; font-family: sans-serif; }
+  .feedback.correct { background: #1e3a2f; color: #a6e3a1; display: block; }
+  .feedback.wrong { background: #3a1e1e; color: #f38ba8; display: block; }
+  .quiz-btn { background: #89b4fa; color: #1e1e2e; border: none; padding: 0.6rem 1.4rem; border-radius: 4px; font-family: sans-serif; font-weight: 600; font-size: 0.9rem; cursor: pointer; margin-top: 0.5rem; }
+  .quiz-btn:hover { background: #b4c9fa; }
+
+  nav { margin-top: 3rem; border-top: 1px solid #ddd; padding-top: 1.5rem; display: flex; justify-content: space-between; font-family: sans-serif; font-size: 0.85rem; }
+  nav a { color: #2196f3; text-decoration: none; }
+  nav a:hover { text-decoration: underline; }
+
+  .source-rec { background: #fff9e6; border: 1px solid #f9d94d; border-radius: 6px; padding: 1rem 1.2rem; margin: 2rem 0; font-family: sans-serif; font-size: 0.88rem; }
+  .source-rec strong { display: block; margin-bottom: 0.3rem; }
+  .ask-teacher { background: #e8f5e9; border: 1px solid #a5d6a7; border-radius: 6px; padding: 0.9rem 1.2rem; margin: 2.5rem 0 1rem; font-family: sans-serif; font-size: 0.88rem; }
+  .exercise { background: #f3e5f5; border: 1px solid #ce93d8; border-radius: 6px; padding: 1.2rem; margin: 2rem 0; }
+  .exercise h3 { font-family: sans-serif; font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #6a1b9a; margin-bottom: 0.75rem; }
+
+  .step { display: flex; gap: 1rem; margin-bottom: 1rem; }
+  .step-num { font-family: sans-serif; font-size: 1.1rem; font-weight: 700; color: #89b4fa; flex-shrink: 0; min-width: 1.5rem; }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="lesson-num">Lesson 3 of 3</p>
+  <h1>Seams &amp; Adapters</h1>
+  <p class="tagline">How to make module boundaries testable — so AI has a feedback loop</p>
+</header>
+
+<h2>Why tests are the feedback loop</h2>
+
+<p>From <a href="0001-the-mental-model.html">Lesson 1</a>, we know AI agents are memoryless new starters. New starters need one critical thing: a way to know if their changes broke something.</p>
+
+<blockquote>
+  "The better your tests are, the better the output from the agent is going to be."
+  <cite>— Matt Pocock</cite>
+</blockquote>
+
+<p>But you can only write good tests if the code has clear <strong>seams</strong> — explicit joints between modules where you can insert test doubles. Without seams, every test requires spinning up the full real system (slow, brittle) or you can't test at all.</p>
+
+<h2>What is a seam?</h2>
+
+<p>A seam is the <strong>interface that lives between two modules</strong>. It's the explicit contract they agree on. It's also the point where you can swap one implementation for another — specifically, a fast fake for tests.</p>
+
+<div class="diagram">
+<pre>
+  ┌──────────────────────┐       ┌──────────────────────┐
+  │   <span style="color:#f38ba8;">Your Application</span>    │       │   <span style="color:#a6e3a1;">Database Module</span>     │
+  │                      │       │                      │
+  │  videoService.get()  │──────▶│  VideoRepository     │
+  │                      │  <span style="color:#f9e2af;">◀── SEAM ───</span>▶        │  │
+  │                      │       │  (the interface)     │
+  └──────────────────────┘       └──────────────────────┘
+
+  In tests: swap the real DB for a fake that runs instantly
+</pre>
+</div>
+
+<blockquote>
+  "Figuring out where your seams are going to live in your application is crucial to getting a good architecture."
+  <cite>— Matt Pocock</cite>
+</blockquote>
+
+<h2>Defining a seam in TypeScript</h2>
+
+<p>A seam is just a TypeScript interface at the boundary between two modules. Both sides agree on this contract:</p>
+
+<pre><code>// seams/video-repository.ts — this IS the seam
+export interface VideoRepository {
+  findById(id: string): Promise&lt;Video | null&gt;
+  findAll(): Promise&lt;Video[]&gt;
+  save(video: Video): Promise&lt;void&gt;
+  delete(id: string): Promise&lt;void&gt;
+}
+
+// Everything above this line: your application doesn't care
+// how videos are stored. It just calls these functions.
+// Everything below this line: the implementation detail.</code></pre>
+
+<p>Once this interface exists, your application code depends only on <code>VideoRepository</code> — not on Prisma, not on Postgres, not on anything specific. The seam is now clear.</p>
+
+<h2>Adapters — the two implementations you always write</h2>
+
+<p>An <strong>adapter</strong> is a concrete class or object that satisfies a seam. You write (at minimum) two:</p>
+
+<pre><code>// adapters/prisma-video-repository.ts — used in production
+export class PrismaVideoRepository implements VideoRepository {
+  constructor(private db: PrismaClient) {}
+
+  async findById(id: string): Promise&lt;Video | null&gt; {
+    return this.db.video.findUnique({ where: { id } })
+  }
+  // ... rest of implementation
+}
+
+// adapters/in-memory-video-repository.ts — used in tests
+export class InMemoryVideoRepository implements VideoRepository {
+  private store = new Map&lt;string, Video&gt;()
+
+  async findById(id: string): Promise&lt;Video | null&gt; {
+    return this.store.get(id) ?? null
+  }
+
+  async save(video: Video): Promise&lt;void&gt; {
+    this.store.set(video.id, video)
+  }
+  // ... rest of implementation
+}</code></pre>
+
+<div class="callout key">
+  <strong>The payoff:</strong> Your tests use <code>InMemoryVideoRepository</code> — they run in milliseconds, require no database, and can be run 1000 times without side effects. AI agents can run your full test suite in seconds and get immediate feedback on their changes.
+</div>
+
+<h2>Wiring it together with dependency injection</h2>
+
+<p>Your application receives the repository through its constructor or factory — it never creates one itself. This is called dependency injection, and it's what makes the swap possible:</p>
+
+<pre><code>// service.ts — depends on the seam, not any adapter
+export function createVideoService(repo: VideoRepository) {
+  return {
+    async getById(id: string) {
+      const video = await repo.findById(id)
+      if (!video) throw new VideoNotFoundError(id)
+      return video
+    },
+    // ...
+  }
+}
+
+// production entry point
+const service = createVideoService(new PrismaVideoRepository(prisma))
+
+// test
+const service = createVideoService(new InMemoryVideoRepository())
+// test runs instantly, no DB, full behaviour verified</code></pre>
+
+<h2>Locality — things that change together, live together</h2>
+
+<p>Seams also give you <strong>locality</strong>: when a bug is in the video module, it's in one place. When you need to change how videos are stored, you change one adapter. Nothing else changes.</p>
+
+<blockquote>
+  "You want high locality, grouping and co-locating the things that matter and that often change together."
+  <cite>— Matt Pocock</cite>
+</blockquote>
+
+<p>A practical folder structure that expresses this:</p>
+
+<pre><code>src/
+  modules/
+    video/
+      index.ts          ← public interface (the seam, exported types)
+      video-service.ts  ← business logic
+      video.types.ts    ← shared types
+      adapters/
+        prisma.ts       ← real implementation
+        in-memory.ts    ← test implementation
+      video-service.test.ts  ← tests live next to the module</code></pre>
+
+<div class="callout key">
+  <strong>Common question: doesn't every module use the same Prisma client?</strong>
+  Yes — but there's a distinction between the <em>shared tool</em> and the <em>domain-specific usage of that tool</em>.
+  <br><br>
+  The shared Prisma client instance (connection, migrations) lives in <code>infrastructure/db/</code> and is imported by everyone. But <code>video/adapters/prisma.ts</code> is not the Prisma client — it's the <em>video-specific queries</em>: <code>prisma.video.findUnique</code>, <code>prisma.video.update</code>, etc. <code>auth/adapters/prisma.ts</code> exists separately and knows about <code>prisma.user</code>, <code>prisma.session</code>.
+  <br><br>
+  Same underlying tool, completely different domain knowledge. When the video data model changes, you're in <code>video/adapters/prisma.ts</code> only — you never touch <code>auth/</code>.
+</div>
+
+<pre><code>src/
+  infrastructure/
+    db/
+      client.ts         ← shared Prisma instance (one place, imported by all adapters)
+
+  modules/
+    video/
+      index.ts
+      video-service.ts
+      video.types.ts
+      adapters/
+        prisma.ts       ← video queries: prisma.video.findUnique, prisma.video.update
+        in-memory.ts    ← fake for tests
+      video-service.test.ts
+
+    auth/
+      index.ts
+      auth-service.ts
+      adapters/
+        prisma.ts       ← auth queries: prisma.user.findUnique, prisma.session.create
+        in-memory.ts    ← completely separate fake
+      auth-service.test.ts
+
+    billing/
+      index.ts
+      billing-service.ts
+      adapters/
+        prisma.ts       ← billing queries: prisma.invoice.findMany, prisma.subscription.update
+        in-memory.ts
+      billing-service.test.ts</code></pre>
+
+<p>An AI agent landing in this codebase reads <code>video/index.ts</code> first and immediately understands what the module does and what it exports. It knows where to look to change behaviour. It knows where the tests are. That's AI-friendly architecture.</p>
+
+<h2>Applying this to legacy code</h2>
+
+<div class="callout warn">
+  <strong>Before touching legacy code:</strong> build a testing harness around it first. "You need a harness around the code base to make sure that your changes don't mess anything up." — Matt Pocock
+</div>
+
+<p>The process for rescuing a messy module:</p>
+
+<div class="step"><div class="step-num">1</div><div>Write characterisation tests around the existing behaviour — don't change anything yet. These tests lock down what it currently does.</div></div>
+<div class="step"><div class="step-num">2</div><div>Identify the seam: what is this module's real public interface? What do callers actually need?</div></div>
+<div class="step"><div class="step-num">3</div><div>Extract that interface into an explicit TypeScript interface.</div></div>
+<div class="step"><div class="step-num">4</div><div>Create an in-memory adapter that satisfies it. Now you can test fast.</div></div>
+<div class="step"><div class="step-num">5</div><div>Refactor the implementation — tests catch any regression.</div></div>
+
+<div class="exercise">
+  <h3>Applied exercise — do this now</h3>
+  <p style="margin-bottom:0.75rem;">Find one place in your codebase where external state (a database, an API, the file system, a clock) is called directly inside business logic — not through an interface. Then:</p>
+  <ol style="margin-left:1.2rem;line-height:2;">
+    <li>Write a TypeScript interface for what that external thing provides to your code</li>
+    <li>Name it something clear: <code>UserRepository</code>, <code>EmailSender</code>, <code>Clock</code></li>
+    <li>Sketch (don't fully implement) what the in-memory adapter would look like</li>
+  </ol>
+  <p style="margin-top:0.75rem;">Paste it to Claude Code and ask: "Is this seam well-defined? What would I need to change to make this testable?"</p>
+</div>
+
+<div class="source-rec">
+  <strong>Primary source</strong>
+  Hexagonal Architecture (Ports &amp; Adapters) by Alistair Cockburn — the origin of the adapter pattern. Read the original article for the full mental model of "ports" (seams) and "adapters" (implementations). <a href="https://alistair.cockburn.us/hexagonal-architecture/" target="_blank">Read it →</a>
+</div>
+
+<!-- Quiz -->
+<div class="quiz">
+  <h3>Check your understanding</h3>
+
+  <div class="question">
+    <p>1. You have a service that sends emails via SendGrid. The service is called from 8 places. Tests are slow because they hit the real SendGrid API. What's the fix?</p>
+    <div class="options">
+      <label><input type="radio" name="q1" value="a"> Mock the HTTP client with Jest mocks in every test file</label>
+      <label><input type="radio" name="q1" value="b"> Define an <code>EmailSender</code> interface (seam), create an in-memory adapter for tests, inject the real SendGrid adapter in production</label>
+      <label><input type="radio" name="q1" value="c"> Add a <code>process.env.TEST</code> flag inside the service to skip sending</label>
+      <label><input type="radio" name="q1" value="d"> Move email sending into a queue and test the queue instead</label>
+    </div>
+    <div class="feedback" id="q1-correct">Correct. A clean seam (interface) + adapter pattern is the right fix. The in-memory adapter makes tests instant and deterministic. The service never knows which implementation it's using — that's the point. Option A (Jest mocks everywhere) is fragile and tightly coupled to the implementation.</div>
+    <div class="feedback" id="q1-wrong">Option B is the correct architectural solution. Environment flags inside services are a code smell — they leak test concerns into production code. Jest mocks coupled to SendGrid internals break when SendGrid changes. A seam + adapter pair is the durable solution.</div>
+  </div>
+
+  <div class="question">
+    <p>2. Where does a seam live in your codebase?</p>
+    <div class="options">
+      <label><input type="radio" name="q2" value="a"> Inside the implementation of the module being called</label>
+      <label><input type="radio" name="q2" value="b"> At the boundary between two modules — as a TypeScript interface both sides agree on</label>
+      <label><input type="radio" name="q2" value="c"> In the test file, as a Jest mock definition</label>
+      <label><input type="radio" name="q2" value="d"> In a shared utils folder imported by everyone</label>
+    </div>
+    <div class="feedback" id="q2-correct">Correct. The seam is the interface at the boundary — not inside either module, not in test files. It's the explicit contract that both the caller and the implementation agree to. This is what makes the adapter swap possible.</div>
+    <div class="feedback" id="q2-wrong">The seam is the interface at the module boundary — not inside any implementation and not in test infrastructure. It's the explicit TypeScript interface that both the caller and each adapter must satisfy.</div>
+  </div>
+
+  <div class="question">
+    <p>3. You want to add a feature to a legacy module that has no tests. What should you do first?</p>
+    <div class="options">
+      <label><input type="radio" name="q3" value="a"> Add the feature — tests can come later</label>
+      <label><input type="radio" name="q3" value="b"> Rewrite the whole module from scratch with tests</label>
+      <label><input type="radio" name="q3" value="c"> Write characterisation tests locking down current behaviour, then add the feature</label>
+      <label><input type="radio" name="q3" value="d"> Ask AI to add the feature and the tests at the same time</label>
+    </div>
+    <div class="feedback" id="q3-correct">Correct. Characterisation tests capture existing behaviour before you change anything. They're your safety net. Without them, you can't know if your change broke something that was previously working. This is the testing harness step — required before any legacy refactoring.</div>
+    <div class="feedback" id="q3-wrong">The testing harness (characterisation tests) must come first. Rewriting from scratch loses existing behaviour. Adding feature + tests together means the tests can't catch regressions — they were written to match whatever you wrote. Locking down current behaviour first is the only safe approach.</div>
+  </div>
+
+  <button class="quiz-btn" onclick="checkQuiz()">Check answers</button>
+</div>
+
+<div class="ask-teacher">
+  <strong>Something unclear?</strong> Paste a real module from your codebase and ask: "Where is the seam here? What interface should I extract? What would the in-memory adapter look like?" Your teacher will work through it with you.
+</div>
+
+<nav>
+  <a href="0002-deep-vs-shallow.html">← Lesson 2: Deep vs Shallow Modules</a>
+  <span style="color:#aaa;">More lessons coming →</span>
+</nav>
+
+<script>
+function checkQuiz() {
+  const answers = { q1: 'b', q2: 'b', q3: 'c' };
+  Object.entries(answers).forEach(([q, correct]) => {
+    const selected = document.querySelector(`input[name="${q}"]:checked`);
+    if (!selected) return;
+    const correctEl = document.getElementById(`${q}-correct`);
+    const wrongEl = document.getElementById(`${q}-wrong`);
+    if (!correctEl || !wrongEl) return;
+    if (selected.value === correct) {
+      correctEl.className = 'feedback correct';
+      wrongEl.className = 'feedback';
+    } else {
+      correctEl.className = 'feedback';
+      wrongEl.className = 'feedback wrong';
+    }
+  });
+}
+</script>
+
+</body>
+</html>

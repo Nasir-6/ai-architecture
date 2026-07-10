@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Glossary — AI-Ready Codebase Architecture</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Georgia, serif; background: #fafaf8; color: #1a1a1a; padding: 2rem; }
+  h1 { font-size: 1.6rem; font-weight: 700; border-bottom: 2px solid #1a1a1a; padding-bottom: 0.5rem; margin-bottom: 2rem; }
+  .term { margin-bottom: 1.8rem; }
+  .term dt { font-family: 'Courier New', monospace; font-size: 1rem; font-weight: 700; color: #1a1a1a; background: #e8e4d9; display: inline-block; padding: 0.15rem 0.5rem; border-radius: 3px; margin-bottom: 0.4rem; }
+  .term dd { font-size: 0.95rem; line-height: 1.6; color: #333; margin-left: 0; }
+  .term dd strong { color: #1a1a1a; }
+  .example { margin-top: 0.4rem; font-family: 'Courier New', monospace; font-size: 0.82rem; background: #f0ede6; border-left: 3px solid #888; padding: 0.5rem 0.75rem; border-radius: 0 3px 3px 0; white-space: pre-wrap; }
+  .tag { font-size: 0.7rem; font-family: sans-serif; background: #c8e6c9; color: #1b5e20; padding: 0.1rem 0.4rem; border-radius: 10px; margin-left: 0.4rem; vertical-align: middle; }
+  h2 { font-size: 1rem; font-family: sans-serif; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: #666; margin: 2rem 0 1rem; border-bottom: 1px solid #ddd; padding-bottom: 0.3rem; }
+  footer { margin-top: 3rem; font-size: 0.8rem; color: #888; font-family: sans-serif; }
+  @media print { body { background: white; } }
+</style>
+</head>
+<body>
+
+<h1>Glossary — AI-Ready Codebase Architecture</h1>
+<p style="font-family:sans-serif;font-size:0.85rem;color:#666;margin-bottom:2rem;">Quick reference for core terms. Keep this open while reading lessons.</p>
+
+<h2>Core Concepts</h2>
+<dl>
+
+<div class="term">
+  <dt>Module</dt>
+  <dd>A unit of code with a clear boundary — a file, folder, service, or class that exports a defined set of things. <strong>What matters is the boundary, not the size.</strong> A module is anything you can reason about as a single "chunk".</dd>
+</div>
+
+<div class="term">
+  <dt>Interface</dt>
+  <dd>Everything a <em>caller</em> must know to use a module correctly. This includes exported function signatures, types, and any implicit assumptions about call order or side effects. <strong>Not just TypeScript <code>interface</code> keyword</strong> — the full surface area a consumer must learn.
+  <div class="example">// The interface of this module is: one function, one type
+export type User = { id: string; name: string }
+export async function getUser(id: string): Promise&lt;User&gt;</div>
+  </dd>
+</div>
+
+<div class="term">
+  <dt>Deep Module <span class="tag">good</span></dt>
+  <dd>Lots of implementation hidden behind a <strong>small, simple interface</strong>. The caller learns little but gets a lot of behaviour. High ratio of hidden complexity to exposed surface. <em>Source: A Philosophy of Software Design, Ousterhout.</em>
+  <div class="example">// Deep: one call triggers auth, retries, caching, error normalisation
+const user = await userService.get(id)  // caller learns nothing about how</div>
+  </dd>
+</div>
+
+<div class="term">
+  <dt>Shallow Module <span class="tag" style="background:#ffcdd2;color:#b71c1c;">avoid</span></dt>
+  <dd>Complex interface with little implementation behind it. The caller must learn almost as much as the implementor. Adds indirection without adding value. Hard for AI to navigate because every step requires knowing the next.
+  <div class="example">// Shallow: caller must orchestrate every detail
+const token = await auth.getToken(config.clientId, config.secret)
+const resp = await http.get(url, { headers: { Authorization: \`Bearer \${token}\` } })
+const data = await parseResponse(resp)  // caller IS the implementation</div>
+  </dd>
+</div>
+
+<div class="term">
+  <dt>Seam</dt>
+  <dd>The location where a module's interface lives — the <strong>join between two modules</strong>. Seams are where unit and integration tests live. A good seam is explicit: you can see exactly what crosses the boundary. <em>Term from hexagonal architecture / "Working Effectively with Legacy Code".</em>
+  <div class="example">// The seam is this interface — both sides agree on it
+interface VideoRepository {
+  findById(id: string): Promise&lt;Video | null&gt;
+  save(video: Video): Promise&lt;void&gt;
+}</div>
+  </dd>
+</div>
+
+<div class="term">
+  <dt>Adapter</dt>
+  <dd>A concrete implementation that satisfies a seam (interface). Adapters are swappable — use a <strong>real database adapter</strong> in production, a <strong>fake/in-memory adapter</strong> in tests. From hexagonal architecture. This is what makes seams testable.
+  <div class="example">// Real adapter — production
+class PrismaVideoRepository implements VideoRepository { ... }
+
+// Fake adapter — tests run instantly, no DB needed
+class InMemoryVideoRepository implements VideoRepository { ... }</div>
+  </dd>
+</div>
+
+<div class="term">
+  <dt>Locality</dt>
+  <dd>The degree to which things that <strong>change together are stored together</strong>. High locality = one bug, one place to fix. Low locality = changing one concept requires touching five scattered files. AI agents thrive with high locality; they get lost without it.</dd>
+</div>
+
+<div class="term">
+  <dt>Leverage</dt>
+  <dd>How much behaviour a caller gets per unit of interface they learn. Deeper modules = higher leverage. <em>"The deeper you get those modules, the higher leverage you're going to get out of them."</em></dd>
+</div>
+
+<div class="term">
+  <dt>Progressive Disclosure</dt>
+  <dd>Structuring code so that <strong>interfaces appear first</strong> (at the top of a file or folder), with implementation details hidden until the reader needs them. AI reads the interface, trusts the types, and never needs to inspect the implementation.
+  <div class="example">// Top of module: the public contract
+export type { VideoService, Video }
+export { createVideoService }
+// Implementation details below — AI rarely needs to read past here</div>
+  </dd>
+</div>
+
+<div class="term">
+  <dt>Gray Box Module</dt>
+  <dd>A module where you <strong>control the interface</strong> but delegate the implementation to AI. You trust the implementation is correct because tests lock down its behaviour. You only read the implementation to improve performance or apply taste.</dd>
+</div>
+
+<div class="term">
+  <dt>Testing Harness</dt>
+  <dd>A set of tests built around existing code <strong>before refactoring it</strong> — especially important for legacy code. Captures current behaviour so your changes don't break things silently. The minimum safe net for touching untested code.</dd>
+</div>
+
+</dl>
+
+<h2>Architecture Patterns</h2>
+<dl>
+
+<div class="term">
+  <dt>Vertical Slice</dt>
+  <dd>Organising code by <strong>feature or domain</strong> rather than by technical layer. Each slice owns its full stack — interface, business logic, data access, tests, and fake — in one folder. Nothing leaks into another slice.
+  <div class="example">// Vertical (good) — one concept, one place
+src/modules/
+  ado/      ← interface + service + repo + fake + tests
+  video/    ← interface + service + repo + fake + tests
+  auth/     ← interface + service + repo + fake + tests
+
+// Horizontal (smell) — one layer, all features
+src/
+  controllers/   ← videoController, authController, adoController
+  services/      ← videoService, authService, adoService
+  repositories/  ← videoRepo, authRepo, adoRepo</div>
+  <p style="margin-top:0.6rem;font-size:0.9rem;">Why it matters for AI: a vertical slice is a <em>complete unit of understanding</em>. An agent can read one slice and fully grasp it without crossing into another. Horizontal slices force the agent to hold an entire layer in context to understand any single feature.</p>
+  </dd>
+</div>
+
+</dl>
+
+<h2>Mental Models</h2>
+<dl>
+
+<div class="term">
+  <dt>AI as New Starter</dt>
+  <dd>Every AI agent session starts with zero memory of your codebase. Treat it like a competent developer who just joined today and has never seen the code. They need: clear file structure, findable interfaces, and tests that tell them when they've broken something.</dd>
+</div>
+
+<div class="term">
+  <dt>General / Sergeant</dt>
+  <dd><strong>You are the general</strong> — you decide module shapes, interfaces, and long-term codebase health. <strong>AI is the sergeant</strong> — a skilled tactical programmer who executes within the boundaries you set. Never swap these roles: letting AI design modules produces shallow, incoherent structure.</dd>
+</div>
+
+</dl>
+
+<footer>
+  Source: <em>A Philosophy of Software Design</em> (Ousterhout) · Matt Pocock's improve-codebase-architecture skill · AI Hero newsletter<br>
+  Workspace: <a href="../lessons/0001-the-mental-model.html">Lesson 1</a> · <a href="../lessons/0002-deep-vs-shallow.html">Lesson 2</a> · <a href="../lessons/0003-seams-and-adapters.html">Lesson 3</a> · <a href="../lessons/0004-finding-module-boundaries.html">Lesson 4</a> · <a href="../lessons/0005-building-the-test-harness.html">Lesson 5</a> · <a href="smell-library.html">Smell Library</a>
+</footer>
+
+</body>
+</html>

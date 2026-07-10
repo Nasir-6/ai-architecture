@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 1 — The Mental Model: AI as New Starter</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Georgia, serif; background: #fafaf8; color: #1a1a1a; max-width: 720px; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; line-height: 1.7; }
+  header { margin-bottom: 2.5rem; }
+  .lesson-num { font-family: sans-serif; font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: #888; }
+  h1 { font-size: 1.9rem; font-weight: 700; margin-top: 0.3rem; line-height: 1.2; }
+  .tagline { font-size: 1.05rem; color: #555; margin-top: 0.5rem; font-style: italic; }
+  h2 { font-size: 1.1rem; font-weight: 700; margin: 2rem 0 0.75rem; font-family: sans-serif; text-transform: uppercase; letter-spacing: 0.06em; color: #444; }
+  p { margin-bottom: 1rem; }
+  blockquote { border-left: 3px solid #bbb; padding-left: 1rem; margin: 1.2rem 0; color: #444; font-style: italic; }
+  blockquote cite { font-style: normal; font-size: 0.82rem; display: block; margin-top: 0.3rem; color: #888; }
+  code { font-family: 'Courier New', monospace; font-size: 0.88em; background: #ede9df; padding: 0.1em 0.35em; border-radius: 3px; }
+  pre code { background: none; padding: 0; border-radius: 0; font-size: 1em; }
+  pre { font-family: 'Courier New', monospace; font-size: 0.85rem; background: #1e1e2e; color: #cdd6f4; padding: 1.2rem; border-radius: 6px; overflow-x: auto; margin: 1rem 0 1.5rem; line-height: 1.5; }
+  pre .comment { color: #6c7086; }
+  pre .keyword { color: #cba6f7; }
+  pre .string { color: #a6e3a1; }
+  pre .type { color: #89dceb; }
+  .callout { background: #f0ede6; border-left: 4px solid #888; padding: 1rem 1.2rem; border-radius: 0 6px 6px 0; margin: 1.5rem 0; }
+  .callout.key { border-color: #2196f3; background: #e3f2fd; }
+  .callout.warn { border-color: #e53935; background: #ffebee; }
+
+  /* Quiz */
+  .quiz code { background: #313244; color: #cdd6f4; border-radius: 3px; }
+  .quiz { background: #1e1e2e; color: #cdd6f4; border-radius: 8px; padding: 1.5rem; margin: 2rem 0; }
+  .quiz h3 { font-family: sans-serif; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.1em; color: #89b4fa; margin-bottom: 1rem; }
+  .question { margin-bottom: 1.5rem; }
+  .question p { font-size: 0.95rem; margin-bottom: 0.75rem; color: #cdd6f4; }
+  .options label { display: block; position: relative; padding-left: 1.6rem; margin-bottom: 0.6rem; cursor: pointer; font-size: 0.9rem; color: #bac2de; line-height: 1.6; }
+  .options input[type=radio] { position: absolute; left: 0; top: 0.35rem; accent-color: #89b4fa; }
+  .feedback { display: none; margin-top: 0.6rem; padding: 0.5rem 0.75rem; border-radius: 4px; font-size: 0.88rem; font-family: sans-serif; }
+  .feedback.correct { background: #1e3a2f; color: #a6e3a1; display: block; }
+  .feedback.wrong { background: #3a1e1e; color: #f38ba8; display: block; }
+  .quiz-btn { background: #89b4fa; color: #1e1e2e; border: none; padding: 0.6rem 1.4rem; border-radius: 4px; font-family: sans-serif; font-weight: 600; font-size: 0.9rem; cursor: pointer; margin-top: 0.5rem; }
+  .quiz-btn:hover { background: #b4c9fa; }
+
+  /* Nav */
+  nav { margin-top: 3rem; border-top: 1px solid #ddd; padding-top: 1.5rem; display: flex; justify-content: space-between; font-family: sans-serif; font-size: 0.85rem; }
+  nav a { color: #2196f3; text-decoration: none; }
+  nav a:hover { text-decoration: underline; }
+
+  .source-rec { background: #fff9e6; border: 1px solid #f9d94d; border-radius: 6px; padding: 1rem 1.2rem; margin: 2rem 0; font-family: sans-serif; font-size: 0.88rem; }
+  .source-rec strong { display: block; margin-bottom: 0.3rem; }
+
+  .ask-teacher { background: #e8f5e9; border: 1px solid #a5d6a7; border-radius: 6px; padding: 0.9rem 1.2rem; margin: 2.5rem 0 1rem; font-family: sans-serif; font-size: 0.88rem; }
+  .exercise { background: #f3e5f5; border: 1px solid #ce93d8; border-radius: 6px; padding: 1.2rem; margin: 2rem 0; }
+  .exercise h3 { font-family: sans-serif; font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #6a1b9a; margin-bottom: 0.75rem; }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="lesson-num">Lesson 1 of 3</p>
+  <h1>The Mental Model:<br>AI as New Starter</h1>
+  <p class="tagline">Why your codebase matters more than your prompts</p>
+</header>
+
+<h2>The core shift</h2>
+
+<p>Most developers try to improve AI output by writing better prompts, adding context files, or using smarter agents. But there's a bigger lever they're missing.</p>
+
+<blockquote>
+  "Your code base, way more than the prompts that you use, is the biggest influence on AI's output."
+  <cite>— Matt, AI Hero newsletter</cite>
+</blockquote>
+
+<p>The reason is simple: every AI agent session starts with <strong>zero memory</strong> of your codebase. Every single time. No matter how many times Claude has worked in your repo, each new session is a blank slate.</p>
+
+<div class="callout key">
+  <strong>The mental model:</strong> An AI agent is a highly competent developer who just joined your team today. They've never seen the codebase. They have no history. They need to <em>figure everything out from what they can read right now.</em>
+</div>
+
+<h2>What this means in practice</h2>
+
+<p>When you spawn an AI agent to fix a bug or add a feature, it has to answer several questions just to get started:</p>
+<ul style="margin: 0.75rem 0 1rem 1.5rem;">
+  <li>Where is the relevant code?</li>
+  <li>What are the boundaries of what I should touch?</li>
+  <li>How do I run the tests to check my changes?</li>
+  <li>What does this function return — do I need to read its whole implementation?</li>
+</ul>
+
+<p>A well-structured codebase answers all four questions immediately. A poorly structured one forces the agent to guess — and guessing produces bad changes.</p>
+
+<blockquote>
+  "It's like the guy from Memento who just steps in and goes, 'Okay, I'm here. What am I doing?'"
+  <cite>— Matt</cite>
+</blockquote>
+
+<h2>You spawn 20+ new starters per day</h2>
+
+<p>Think about how many AI sessions you run in a day. Each one is a new colleague arriving at the desk with no context. The investment you make in codebase clarity pays out <em>every single session</em>.</p>
+
+<p>This reframes the problem entirely. You're not tuning prompts. You're <strong>onboarding infrastructure</strong> — building a codebase that is navigable, testable, and self-explaining to someone with zero history.</p>
+
+<div class="callout warn">
+  <strong>The trap:</strong> Messy codebases don't just produce bad AI output — they cause <em>cognitive burnout</em> as you try to mentally bridge AI's confusion with your own knowledge of the mess. You become the adapter between a bad codebase and a capable AI.
+</div>
+
+<h2>What a new-starter-friendly codebase looks like</h2>
+
+<p>The same things that help a human new starter also help an AI agent:</p>
+
+<table style="width:100%;border-collapse:collapse;margin:1rem 0 1.5rem;font-size:0.9rem;">
+  <thead><tr style="border-bottom:2px solid #ccc;">
+    <th style="text-align:left;padding:0.5rem;font-family:sans-serif;">Human new starter needs</th>
+    <th style="text-align:left;padding:0.5rem;font-family:sans-serif;">AI agent needs</th>
+  </tr></thead>
+  <tbody>
+    <tr style="border-bottom:1px solid #eee;"><td style="padding:0.5rem;">Findable, predictably named files</td><td style="padding:0.5rem;">Same</td></tr>
+    <tr style="border-bottom:1px solid #eee;"><td style="padding:0.5rem;">Clear ownership of concepts</td><td style="padding:0.5rem;">Same</td></tr>
+    <tr style="border-bottom:1px solid #eee;"><td style="padding:0.5rem;">Tests that tell them when they break something</td><td style="padding:0.5rem;">Same</td></tr>
+    <tr style="border-bottom:1px solid #eee;"><td style="padding:0.5rem;">Documented public APIs</td><td style="padding:0.5rem;">TypeScript types at module tops</td></tr>
+    <tr><td style="padding:0.5rem;">A mental map of how things connect</td><td style="padding:0.5rem;">File structure that mirrors that map</td></tr>
+  </tbody>
+</table>
+
+<div class="callout">
+  <strong>Key insight:</strong> Software quality <em>equals</em> changeability. How easily can something be changed? That's the same question for AI and for humans. Twenty-year-old software best practices aren't obsolete — they're more important than ever.
+</div>
+
+<h2>The general / sergeant model</h2>
+
+<p>There's a second mental model that flows from this: you and the AI have different roles.</p>
+
+<p><strong>You are the general.</strong> You decide module shapes, where boundaries live, what the public interfaces look like, and the long-term health of the codebase. This requires taste and judgment — things AI cannot provide.</p>
+
+<p><strong>AI is the sergeant.</strong> A highly skilled tactical programmer who executes within the boundaries you set. Excellent at filling in implementation, writing tests against a given interface, finding edge cases.</p>
+
+<blockquote>
+  "I think of agents as really, really good tactical programmers."
+  <cite>— Matt Pocock</cite>
+</blockquote>
+
+<p>Vibe coding inverts this — you let AI design the architecture. That's the sergeant giving orders to the general. The result is codebases that degrade fast under AI pressure.</p>
+
+<div class="source-rec">
+  <strong>Primary source for this lesson</strong>
+  <em>A Philosophy of Software Design</em> by John Ousterhout — particularly Chapter 1 ("It's All About Complexity") and Chapter 4 ("Modules Should Be Deep"). This is the foundational text behind everything in this course. The deep modules concept comes directly from here. <a href="https://www.goodreads.com/book/show/39996759-a-philosophy-of-software-design" target="_blank">Find it here →</a>
+</div>
+
+<!-- Quiz -->
+<div class="quiz" id="quiz">
+  <h3>Check your understanding</h3>
+
+  <div class="question" id="q1">
+    <p>1. An AI agent finishes a session in your repo and does a great job. You start a new session the next day. How much does it remember from yesterday?</p>
+    <div class="options">
+      <label><input type="radio" name="q1" value="a"> Everything — it builds up context over sessions</label>
+      <label><input type="radio" name="q1" value="b"> The broad structure, but not the details</label>
+      <label><input type="radio" name="q1" value="c"> Nothing — every session starts from zero</label>
+      <label><input type="radio" name="q1" value="d"> Only what's in the CLAUDE.md file</label>
+    </div>
+    <div class="feedback" id="q1-correct">Correct. Every session is a blank slate. The agent reads only what's in the files right now. This is why the codebase itself must carry the information — not your memory of past sessions.</div>
+    <div class="feedback" id="q1-wrong">Not quite. AI agents have no persistent memory across sessions. Each session starts completely fresh. CLAUDE.md helps, but the codebase structure is the real carrier of context.</div>
+  </div>
+
+  <div class="question" id="q2">
+    <p>2. You want to improve AI output quality. Which investment gives the highest return?</p>
+    <div class="options">
+      <label><input type="radio" name="q2" value="a"> Writing longer, more detailed prompts</label>
+      <label><input type="radio" name="q2" value="b"> Switching to a more powerful model</label>
+      <label><input type="radio" name="q2" value="c"> Improving the structure and testability of the codebase</label>
+      <label><input type="radio" name="q2" value="d"> Adding more comments to the code</label>
+    </div>
+    <div class="feedback" id="q2-correct">Correct. Architecture is the highest-leverage input. A well-structured, well-tested codebase gives AI agents the context and feedback loops they need to produce correct changes — across every session, every day.</div>
+    <div class="feedback" id="q2-wrong">These help at the margins, but the primary lever is codebase architecture. A messy codebase produces bad AI output regardless of model or prompt quality.</div>
+  </div>
+
+  <div class="question" id="q3">
+    <p>3. Your role vs AI's role: which statement is correct?</p>
+    <div class="options">
+      <label><input type="radio" name="q3" value="a"> AI designs the module boundaries; you review and approve</label>
+      <label><input type="radio" name="q3" value="b"> You design the interfaces and module shapes; AI fills in implementation</label>
+      <label><input type="radio" name="q3" value="c"> Both should collaborate equally on architecture decisions</label>
+      <label><input type="radio" name="q3" value="d"> AI handles everything; you only step in when it fails</label>
+    </div>
+    <div class="feedback" id="q3-correct">Correct. You are the general — responsible for module design, interface shapes, and long-term codebase health. AI is the sergeant — skilled at executing within boundaries you set. Inverting this produces fast-decaying architecture.</div>
+    <div class="feedback" id="q3-wrong">This inverts the general/sergeant model. AI is excellent tactically but cannot be trusted to make strategic architectural decisions. That requires your taste and judgment.</div>
+  </div>
+
+  <button class="quiz-btn" onclick="checkQuiz()">Check answers</button>
+</div>
+
+<div class="exercise">
+  <h3>Applied exercise — do this now</h3>
+  <p style="margin-bottom:0.75rem;">Pick a real project you're working on (or have recently worked on with AI). Answer these four questions about it:</p>
+  <ol style="margin-left:1.2rem;line-height:2;margin-bottom:0.75rem;">
+    <li><strong>Navigation:</strong> If an AI agent landed in your repo cold, how quickly could it find the file responsible for a specific feature? Is the folder structure self-describing?</li>
+    <li><strong>Orientation:</strong> Does each major folder/module make its purpose obvious from its name and structure alone — without reading implementation?</li>
+    <li><strong>Feedback:</strong> If the AI made a change, how would it know whether it broke something? Are there tests it can run? How fast do they run?</li>
+    <li><strong>Cognitive load:</strong> How many distinct "chunks" does your codebase have? Can you name them all in under 30 seconds?</li>
+  </ol>
+  <p>Rate each dimension: <strong>Green</strong> (a new starter could navigate this unaided), <strong>Amber</strong> (possible with effort), or <strong>Red</strong> (would confuse anyone arriving cold).</p>
+  <p style="margin-top:0.75rem;">Paste your answers here and ask: "Based on this audit, which lesson should I prioritise next?" Your teacher will point you at the most impactful area to fix.</p>
+</div>
+
+<div class="ask-teacher">
+  <strong>Something unclear?</strong> Ask your teacher directly. Type your question into Claude Code and it'll explain, give examples, or connect it to your actual codebase.
+</div>
+
+<nav>
+  <span style="color:#aaa;">← No previous lesson</span>
+  <a href="0002-deep-vs-shallow.html">Lesson 2: Deep vs Shallow Modules →</a>
+</nav>
+
+<script>
+function checkQuiz() {
+  const answers = { q1: 'c', q2: 'c', q3: 'b' };
+  Object.entries(answers).forEach(([q, correct]) => {
+    const selected = document.querySelector(`input[name="${q}"]:checked`);
+    if (!selected) return;
+    const correctEl = document.getElementById(`${q}-correct`);
+    const wrongEl = document.getElementById(`${q}-wrong`);
+    correctEl.className = 'feedback ' + (selected.value === correct ? 'correct' : '');
+    wrongEl.className = 'feedback ' + (selected.value !== correct ? 'wrong' : '');
+    if (selected.value === correct) { wrongEl.style.display = 'none'; }
+    else { correctEl.style.display = 'none'; }
+  });
+}
+</script>
+
+</body>
+</html>
